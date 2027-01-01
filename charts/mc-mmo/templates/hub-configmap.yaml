@@ -9,6 +9,8 @@ metadata:
 data:
   hub-city.py: |
     {{- .Files.Get "files/hub-city.py" | nindent 4 }}
+  hub_templates.py: |
+    {{- .Files.Get "files/hub_templates.py" | nindent 4 }}
 binaryData:
   # Built from plugins/hub-gates
   hub-gates.jar: {{ .Files.Get "files/hub-gates.jar" | b64enc }}

@@ -428,7 +428,7 @@ class City:
         step, n = self.step, self.gates
         trig = [(math.cos(i * step / 2), math.sin(i * step / 2)) for i in range(2 * n)]
         half = [7 if self.is_major(i) else 4 for i in range(n)]
-        bands = [r for r, _ in RINGS if r >= 160]
+        bands = [160]
         parks = {(s, r) for s in range(2 * n) for r in bands if self.rnd.random() < 0.05}
         rings = [VOID] * (ISLAND + 2)
         for r in range(ISLAND + 2):
@@ -477,7 +477,7 @@ class City:
                         elif off <= 4 and zone not in (ROAD, WATER):
                             zone = WALK
                         if zone == LOT:
-                            band = next((i for i in reversed(bands) if r > i), 0)
+                            band = 160 if r < 250 else 0
                             if (math.floor(turn * 2) % (2 * n), band) in parks:
                                 zone = PARK
                 row[x + EXTENT] = zone
@@ -612,7 +612,7 @@ class City:
         theme, leaf = name.split("/")[0], name.split("/")[-1]
         job = next((j for key, j in PROFESSIONS.items() if key in leaf.replace(theme, "")), "none")
         for spot in self.rnd.sample(spots, min(guests, len(spots))):
-            self.residents.append((*spot[:3], spot[3] or job, LOOKS[theme]))
+            self.residents.append((*spot[:3], spot[3] or job, LOOKS[theme], "market" in name.split("/")[1]))
 
     # rock, thick in the middle and ragged at the rim
     def island(self):
@@ -1045,18 +1045,22 @@ class City:
         for gate in range(self.gates):  # a guard on either side of every gate
             for v in (-4, 4):
                 x, z = self.at(gate * self.step, 424, v)
-                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "mca:guard", "plains"))
+                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "mca:guard", "plains", True))
         for i in range(16):  # and visitors on the square
             x, z = self.at(2 * math.pi * (i + rnd.random()) / 16, rnd.randint(31, 46))
             if self.world.get(x, GROUND + 1, z) == AIR:
-                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "none", rnd.choice(sorted(set(LOOKS.values())))))
-        for x, y, z, job, look in chosen:
+                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "none", rnd.choice(sorted(set(LOOKS.values()))), False))
+        for x, y, z, job, look, posted in chosen:
+            # Stallholders and gate guards stay at their post. Without AI they do not fall
+            # either, so stand them on the ground; finding paths is most of what people cost.
+            while posted and y > GROUND + 1 and self.world.get(math.floor(x), y - 1, math.floor(z)) == AIR:
+                y -= 1
             self.world.spawn(x, y, z, {
                 "id": "minecraft:villager", "Rotation": [Float(rnd.randrange(360)), Float(0)],
                 "VillagerData": {"type": "minecraft:" + look, "level": Int(2),
                                  "profession": job if ":" in job else "minecraft:" + job},
                 "Xp": Int(10),  # or they lose a job they have no workstation for
-                "PersistenceRequired": Byte(1), "Invulnerable": Byte(1),
+                "NoAI": Byte(posted), "PersistenceRequired": Byte(1), "Invulnerable": Byte(1),
                 "mca:conversion": {"reason": "STRUCTURE", "explicit": Byte(1)}})
         self.population = len(chosen)
 
