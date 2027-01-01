@@ -6,3 +6,7 @@
 *.zip
 .data
 launcher/dist/
+# Gradle
+plugins/*/build/
+plugins/*/.gradle/
+__pycache__/

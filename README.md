@@ -14,7 +14,8 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 | `scripts/bootstrap.sh` | Regenerates `mods/` and enforces every mod's side |
 | `scripts/pregen.sh` | Pre-generates a shard's terrain with Chunky, a few pods at a time |
 | `launcher/` | One-file installer for players on Linux, Steam Deck and Steam Machine |
-| `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards |
+| `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards, with the generator of the hub city |
+| `plugins/hub-gates/` | Sponge plugin that sends players who leave the hub to an overworld shard |
 
 ## Playing on Linux or Steam Deck
 
@@ -97,6 +98,27 @@ CreateColonies lets builders place Create blocks in any blueprint.
   bucket turns a seed into a sapling.
 - ColoniesCreate's warehouse market can also fill colony requests, paying in emeralds.
   Turn it off with `marketEnabled = false` in its config.
+
+## The hub
+
+Players arrive in a walled city on a floating island, about 900 blocks across, and come
+back to its central plaza on every login. They are in adventure mode and cannot change it.
+
+- **Leaving:** each numbered gate leads to one overworld shard, gate 1 to `overworld-0`.
+  Passing the city limits at the end of a pier, or falling off the island, moves the player
+  to the shard of the nearest gate. If that shard is down, they stay at the gate.
+- **Coming back:** `/server hub-0`. Inventories are separate on every shard.
+- **Editing the city:** switch to creative mode on the hub; the limits do not apply there.
+  Each hub replica has its own copy of the world.
+- **Building it:** `charts/mc-mmo/files/hub-city.py` makes the city on the first start, in
+  seconds. A world from before the city is moved to `/data/world.before-city-<date>`.
+- **Scaling:** the number of gates is fixed when the city is built. After adding overworld
+  shards, delete `/data/world/hub-city.json` on the hub and restart it to get a new city.
+  Edits stay behind in the world that is moved aside.
+- **The plugin:** after changing it, run `gradle deploy` in `plugins/hub-gates` with JDK 21
+  or later and commit the jar. The chart delivers it to hub pods only, not the pack.
+
+`shards.hub.city.enabled=false` turns all of this off.
 
 ## Deploying
 

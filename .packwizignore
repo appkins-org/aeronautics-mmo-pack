@@ -9,6 +9,7 @@
 scripts/
 charts/
 launcher/
+plugins/
 # Optional files players copy by hand
 extras/
 *.md

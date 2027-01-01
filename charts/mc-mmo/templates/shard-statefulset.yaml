@@ -3,7 +3,13 @@
 {{- $secretName := include "mc-mmo.forwardingSecretName" . -}}
 {{- $secretKey := .Values.global.forwardingSecret.key -}}
 {{- $ns := .Release.Namespace -}}
+{{- $overworlds := 0 -}}
+{{- with .Values.shards.overworld }}{{ $overworlds = int .replicas }}{{ end -}}
 {{- range $shardName, $cfg := .Values.shards }}
+{{- $city := and $cfg.city $cfg.city.enabled }}
+{{- if and $city (or (lt $overworlds 1) (gt $overworlds 24)) }}
+{{- fail (printf "shards.%s.city needs 1 to 24 overworld shards, one per gate; there are %d" $shardName $overworlds) }}
+{{- end }}
 {{- $svcName := printf "%s-%s" $fullname $shardName }}
 ---
 apiVersion: v1
@@ -54,6 +60,10 @@ spec:
         app.kubernetes.io/instance: {{ $root.Release.Name }}
         app.kubernetes.io/component: shard
         mc-mmo/shard: {{ $shardName }}
+      {{- if $city }}
+      annotations:
+        checksum/hub: {{ include (print $.Template.BasePath "/hub-configmap.yaml") $root | sha256sum }}
+      {{- end }}
     spec:
       # Time to save the world before SIGKILL
       terminationGracePeriodSeconds: 120
@@ -91,6 +101,27 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+        {{- if $city }}
+        # Builds the city once per volume, and moves a world that is not a city aside
+        - name: build-city
+          image: {{ $root.Values.shardDefaults.cityImage }}
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+          command: ["python3", "/hub/hub-city.py", "--world", "/data/world", "--shards", {{ $overworlds | quote }}]
+          resources:
+            requests:
+              cpu: {{ $cfg.cpu | default "4" | quote }}
+              memory: 1Gi
+            limits:
+              cpu: {{ $cfg.cpu | default "4" | quote }}
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: hub
+              mountPath: /hub
+        {{- end }}
       containers:
         - name: minecraft
           image: {{ $root.Values.shardDefaults.image }}
@@ -123,6 +154,28 @@ spec:
               value: {{ $cfg.simulationDistance | default 6 | quote }}
             - name: MAX_TICK_TIME
               value: "120000"
+            {{- if $city }}
+            # A safe void world around the city. Players cannot break or place blocks.
+            - name: LEVEL_TYPE
+              value: "minecraft:flat"
+            - name: GENERATOR_SETTINGS
+              value: '{"layers":[{"block":"minecraft:air","height":1}],"biome":"minecraft:the_void","structure_overrides":[]}'
+            - name: GENERATE_STRUCTURES
+              value: "FALSE"
+            - name: MODE
+              value: "adventure"
+            - name: FORCE_GAMEMODE
+              value: "TRUE"
+            - name: DIFFICULTY
+              value: "peaceful"
+            - name: PVP
+              value: "FALSE"
+            - name: ALLOW_NETHER
+              value: "FALSE"
+            # Read by the hub-gates plugin: gate 1 leads to the first, and so on
+            - name: HUB_TARGETS
+              value: "{{ range $i := until $overworlds }}{{ if $i }},{{ end }}overworld-{{ $i }}{{ end }}"
+            {{- end }}
             - name: ENABLE_RCON
               value: "TRUE"
             - name: RCON_PASSWORD
@@ -150,6 +203,13 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            {{- if $city }}
+            # The image copies /mods into /data/mods after the packwiz sync
+            - name: hub
+              mountPath: /mods/hub-gates.jar
+              subPath: hub-gates.jar
+              readOnly: true
+            {{- end }}
           startupProbe:
             exec:
               command: ["mc-health"]
@@ -166,6 +226,12 @@ spec:
               command: ["mc-health"]
             periodSeconds: 30
             failureThreshold: 5
+      {{- if $city }}
+      volumes:
+        - name: hub
+          configMap:
+            name: {{ $fullname }}-hub
+      {{- end }}
   volumeClaimTemplates:
     - metadata:
         name: data

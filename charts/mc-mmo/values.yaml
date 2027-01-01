@@ -45,13 +45,19 @@ networkPolicy:
 shardDefaults:
   image: itzg/minecraft-server:java21
   initImage: busybox:1.36
+  # Builds the hub city; needs nothing but Python 3.9 or later
+  cityImage: python:3.13-alpine
 
 # One headless Service + StatefulSet per entry; every replica is registered in
 # velocity.toml as <name>-<ordinal>.
-# Optional per shard: cpu ("4"), ramLimit ("16Gi"), storageClassName.
+# Optional per shard: cpu ("4"), ramLimit ("16Gi"), storageClassName, city.
 shards:
   hub:
     replicas: 2
+    # The lobby: a walled city in the sky, where players arrive. Each gate leads to one
+    # overworld shard. Built on first start; the number of gates is fixed from then on.
+    city:
+      enabled: true
     memory: "12G"
     viewDistance: 8
     simulationDistance: 5
