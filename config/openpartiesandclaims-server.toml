@@ -1,5 +1,10 @@
 # Open Parties and Claims. Options left out keep the mod's defaults.
 
+[serverConfig]
+# The defaults name Prometheus and Argonauts, which the pack does not have.
+permissionSystem = "luck_perms"
+primaryPartySystem = "default"
+
 [serverConfig.claims]
 # No dimension is claimable: MineColonies protects land, and players could otherwise
 # claim chunks inside someone else's colony. Keep claims enabled, because AeroClaims

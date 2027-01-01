@@ -54,7 +54,11 @@ hash = "2b8d6de2b68c71c2c47224ab8ff84c9246d9a5905913b0c5343ad4baa60a8d5d"
 
 [[files]]
 file = "config/openpartiesandclaims-server.toml"
-hash = "295234fcef0c1f964d3a8fd7972e7f462e821e75c8c48f7e27eb3a0f83a66707"
+hash = "9475d3cad0e534e28ff1e3f4bbe24623a287e52a4be6c13fdd39c4e3a0542e7c"
+
+[[files]]
+file = "config/proxy-compatible-forge.toml"
+hash = "181ce30313ecb3e0bfb29a57e9ec285387769373808baee02597da28d0a11aed"
 
 [[files]]
 file = "config/sable-common.toml"
@@ -552,6 +556,11 @@ hash = "d935e4ce118d15c88b10809df85e801f0e9577855f870f3c28e5a0bd5e7fecf6"
 metafile = true
 
 [[files]]
+file = "mods/proxy-compatible-forge.pw.toml"
+hash = "7fda06f824ca106140b6a2399beea11fcadd8660f9ecaddef8a5ba3058fba2f6"
+metafile = true
+
+[[files]]
 file = "mods/quark.pw.toml"
 hash = "04d0324d14cf86460fe90d51037434396e2c9dd9625cf1b8385e91cc358c5db8"
 metafile = true
@@ -702,8 +711,20 @@ hash = "7f84fea2648489ff74f9fa2d511893ddccd7069f9c6ed8e53cd21c8ec9a4e61b"
 metafile = true
 
 [[files]]
+file = "trees/dtbop/species/aspen.json"
+hash = "825d0110b508e59b7d91ea50f2a1c001f577643099c0695dad6951856fff102f"
+
+[[files]]
+file = "trees/dtru/species/willow.json"
+hash = "cdd9d2ee479755ff6de48ff6ec778763f404ea5591d5470171b40f2d73146e38"
+
+[[files]]
 file = "world/datapacks/aeronautics-mmo/data/ae2/worldgen/structure_set/meteorite.json"
 hash = "fb94763e0fed3ba3b8cd3c5219dc1b6d3a4b424db9d87f253859a46d0423ba5c"
+
+[[files]]
+file = "world/datapacks/aeronautics-mmo/data/aeronautics_mmo/structure/aerostar.nbt"
+hash = "62db6ff38e6b21ad02a8cd6dca6e5c53d009e132629efdaf7946f8b178902877"
 
 [[files]]
 file = "world/datapacks/aeronautics-mmo/data/aeronautics_mmo/tags/block/colony_fixtures.json"
@@ -712,6 +733,10 @@ hash = "bb5ce710b0399c62b1e840024e5b61fbf1b91aa839b5b0a6113583cff274e506"
 [[files]]
 file = "world/datapacks/aeronautics-mmo/data/create/tags/block/non_movable.json"
 hash = "3357596cabc4cc81bd516cd5934ce894fbc27b89bf19ce5ff889350f60292309"
+
+[[files]]
+file = "world/datapacks/aeronautics-mmo/data/createdeco/recipe/placard.json"
+hash = "8f1addaffee7ce406d157f30c728fe1fb592c31c08211da042911cb49410da7a"
 
 [[files]]
 file = "world/datapacks/aeronautics-mmo/data/minecolonies/tags/block/protectionexception.json"

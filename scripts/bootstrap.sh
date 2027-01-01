@@ -161,6 +161,10 @@ done
 # build, but Aeronautics needs NeoForge 21.1.247+ and Sodium and MapColonies 21.1.262+.
 SPONGENEO=1.21.1-21.1.265-12.0.4-RC3087
 url spongeneo server "https://repo.spongepowered.org/repository/maven-public/org/spongepowered/spongeneo/$SPONGENEO/spongeneo-$SPONGENEO-universal.jar"
+# Wraps command argument types that Velocity cannot parse. Without it, operators are
+# disconnected as they join, because VanillaBackport adds such types to /team and /waypoint.
+# Only that part is on; forwarding stays with SpongeNeo (config/proxy-compatible-forge.toml).
+url proxy-compatible-forge server "https://cdn.modrinth.com/data/vDyrHl8l/versions/qiZ49HIW/proxy-compatible-forge-1.3.1.jar"
 # Modrinth has no 1.21.1 Sponge build of either plugin; use the authors' servers.
 url luckperms server "https://download.luckperms.net/1693/sponge/loader/LuckPerms-Sponge-5.5.106.jar"
 url spark server "https://ci.lucko.me/job/spark/556/artifact/spark-sponge/build/libs/spark-1.10.204-sponge.jar"
