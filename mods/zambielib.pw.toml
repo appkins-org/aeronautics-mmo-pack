@@ -1,0 +1,13 @@
+name = "ZambieLib"
+filename = "zambielib-1.3.0-1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "d879c1e89598298c221f81d9c6e5074b8cc0617c"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10317672
+project-id = 1655727

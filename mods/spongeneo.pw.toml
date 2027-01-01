@@ -1,0 +1,8 @@
+name = "spongeneo"
+filename = "spongeneo-1.21.1-21.1.265-12.0.4-RC3087-universal.jar"
+side = "server"
+
+[download]
+url = "https://repo.spongepowered.org/repository/maven-public/org/spongepowered/spongeneo/1.21.1-21.1.265-12.0.4-RC3087/spongeneo-1.21.1-21.1.265-12.0.4-RC3087-universal.jar"
+hash-format = "sha256"
+hash = "11476f60f8a872093dc4c706da482647ed6713cd04b7ca8a32f238184fef0202"

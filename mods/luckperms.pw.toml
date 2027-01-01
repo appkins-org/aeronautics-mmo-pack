@@ -1,0 +1,8 @@
+name = "luckperms"
+filename = "LuckPerms-Sponge-5.5.106.jar"
+side = "server"
+
+[download]
+url = "https://download.luckperms.net/1693/sponge/loader/LuckPerms-Sponge-5.5.106.jar"
+hash-format = "sha256"
+hash = "1e8a6c7ec561ce5233286de6f557827dc7a9a52bf1874d7fb842fdd82cfa495c"

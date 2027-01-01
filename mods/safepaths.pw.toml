@@ -1,0 +1,13 @@
+name = "Safepaths (MineColonies)"
+filename = "safepaths-3.0.0-1.21.1-neoforge.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/ec6ewft2/versions/emqoMxdT/safepaths-3.0.0-1.21.1-neoforge.jar"
+hash-format = "sha512"
+hash = "920edcfc00431a3445b358a3b218cc5f1d41a09a901dd6b78a1d5df1594b1ff96b22d51f03abda9ac9113eef84c56c5d605215524ba882d26795b6bf2fc54823"
+
+[update]
+[update.modrinth]
+mod-id = "ec6ewft2"
+version = "emqoMxdT"

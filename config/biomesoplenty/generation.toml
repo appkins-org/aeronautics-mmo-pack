@@ -1,0 +1,5 @@
+# Leave the Nether to BetterNether. There is no End weight on 1.21.1: BoP's End
+# biomes are switched off in biome_toggles.json instead.
+[nether]
+bop_nether_region_weight = 0
+bop_nether_rare_region_weight = 0

@@ -1,0 +1,5 @@
+# Options left out keep the mod's defaults.
+
+# Velocity only proxies TCP and voice chat, so Sable's UDP handshake can never reach a
+# shard. Airship movement goes over TCP instead.
+attempt_udp_networking = false

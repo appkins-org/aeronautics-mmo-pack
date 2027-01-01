@@ -1,0 +1,13 @@
+name = "Talking Colonists (Minecolonies Addon)"
+filename = "mc_talking-2.1.0-beta.3-neoforge+1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/QJvWFsra/versions/oBqhUwH9/mc_talking-2.1.0-beta.3-neoforge%2B1.21.1.jar"
+hash-format = "sha512"
+hash = "3568efa763de12eb95383eb1f3e18c7fda8060863ab730e7df1856f2e1110c2da9ccb79458dfcc93e3088e711bca5cd3a09da05018ebc79beb2fced850e0aaa7"
+
+[update]
+[update.modrinth]
+mod-id = "QJvWFsra"
+version = "oBqhUwH9"

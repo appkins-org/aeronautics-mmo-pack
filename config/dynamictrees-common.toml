@@ -1,0 +1,6 @@
+# Dynamic Trees options that live in the common config, not the server one
+
+[vanilla]
+# Vanilla saplings place dynamic ones
+replaceVanillaSaplings = true
+cancelVanillaVillageTrees = true

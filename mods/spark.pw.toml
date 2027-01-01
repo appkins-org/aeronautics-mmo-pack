@@ -1,0 +1,8 @@
+name = "spark"
+filename = "spark-1.10.204-sponge.jar"
+side = "server"
+
+[download]
+url = "https://ci.lucko.me/job/spark/556/artifact/spark-sponge/build/libs/spark-1.10.204-sponge.jar"
+hash-format = "sha256"
+hash = "c76d4c102cef428e7aad5766bda50af19f5bed4fa829ee859c10b38c3364f995"

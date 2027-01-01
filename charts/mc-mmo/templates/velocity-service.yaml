@@ -1,0 +1,36 @@
+{{- $root := . -}}
+{{- $svc := .Values.velocity.service -}}
+{{- $ports := list
+  (dict "suffix" "tcp" "name" "minecraft" "port" 25565 "protocol" "TCP")
+  (dict "suffix" "udp" "name" "voicechat" "port" 24454 "protocol" "UDP") -}}
+{{- range $ports }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "mc-mmo.fullname" $root }}-velocity-{{ .suffix }}
+  namespace: {{ $root.Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ $root.Release.Name }}
+    app.kubernetes.io/component: proxy
+  {{- with $svc.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ $svc.type }}
+  {{- if ne $svc.type "ClusterIP" }}
+  externalTrafficPolicy: {{ $svc.externalTrafficPolicy }}
+  {{- end }}
+  {{- with $svc.sessionAffinity }}
+  sessionAffinity: {{ . }}
+  {{- end }}
+  selector:
+    app.kubernetes.io/instance: {{ $root.Release.Name }}
+    app.kubernetes.io/component: proxy
+  ports:
+    - name: {{ .name }}
+      port: {{ .port }}
+      targetPort: {{ .name }}
+      protocol: {{ .protocol }}
+{{- end }}

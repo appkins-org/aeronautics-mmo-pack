@@ -1,0 +1,13 @@
+name = "Entity Culling x Aeronautics Fix"
+filename = "entityculling-aeronautics-fix-1.0.0-neoforge-1.21.1.jar"
+side = "client"
+
+[download]
+hash-format = "sha1"
+hash = "e2e4c45219b4b2495821805f2452b1f60d4130a6"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10335546
+project-id = 1877556

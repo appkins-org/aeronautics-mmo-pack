@@ -1,0 +1,13 @@
+name = "Gemini Live Library"
+filename = "gemini_live_lib-2.6.0-neoforge+1.21.1.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/qUJFGi0e/versions/epZ2Hb0a/gemini_live_lib-2.6.0-neoforge%2B1.21.1.jar"
+hash-format = "sha512"
+hash = "2137cb4d775884647963603e768bcc1b5ae7a673ad4de75505fe6e22e79283297e0895a5fe9088c3c175422a05990eb73d8deefa28ff63733e9ae98807efd4aa"
+
+[update]
+[update.modrinth]
+mod-id = "qUJFGi0e"
+version = "epZ2Hb0a"

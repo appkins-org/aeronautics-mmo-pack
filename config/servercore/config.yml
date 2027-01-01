@@ -1,0 +1,104 @@
+# ServerCore 1.5.x baseline for 4-core / 16 GB SpongeNeo shards.
+# Reload without a restart: /servercore reload
+
+features:
+  # Stops fast Aeronautics airships stalling the main thread on ungenerated chunks
+  prevent-moving-into-unloaded-chunks: true
+  # Keep off: it throttles villager AI, which breaks Smart Villagers AI / MCA Reborn
+  lobotomize-villagers:
+    enabled: false
+
+dynamic:
+  # Scales these settings down, in this order, when a shard exceeds the target MSPT.
+  # Applies to every shard: max also overrides a lower view distance from the chart.
+  enabled: true
+  target-mspt: 35
+  dynamic-settings:
+    - setting: CHUNK_TICK_DISTANCE
+      max: 6
+      min: 4
+      increment: 1
+      interval: 15
+    - setting: MOBCAP_PERCENTAGE
+      max: 100
+      min: 50
+      increment: 10
+      interval: 15
+    - setting: SIMULATION_DISTANCE
+      max: 6
+      min: 4
+      increment: 1
+      interval: 15
+    - setting: VIEW_DISTANCE
+      max: 10
+      min: 6
+      increment: 1
+      interval: 150
+
+breeding-cap:
+  enabled: true
+  villagers:
+    limit: 24
+    range: 64
+  animals:
+    limit: 32
+    range: 64
+
+activation-range:
+  enabled: true
+  use-vertical-range: true
+  skip-non-immune: false
+  villager-tick-panic: true
+  villager-work-immunity-after: 100
+  villager-work-immunity-for: 20
+  default-activation-type:
+    activation-range: 16
+    tick-interval: 20
+    wakeup-interval: -1
+    extra-height-up: false
+    extra-height-down: false
+  # First match wins
+  custom-activation-types:
+    # Citizens are not vanilla villagers, so typeof:villager does not cover them
+    - name: colony
+      activation-range: 48
+      tick-interval: 20
+      wakeup-interval: 20
+      extra-height-up: true
+      extra-height-down: true
+      entity-matcher:
+        - minecolonies:citizen
+        - minecolonies:visitor
+    - name: raider
+      activation-range: 48
+      tick-interval: 20
+      wakeup-interval: 20
+      extra-height-up: true
+      extra-height-down: false
+      entity-matcher:
+        - typeof:raider
+    - name: villager
+      activation-range: 48
+      tick-interval: 20
+      wakeup-interval: 30
+      extra-height-up: false
+      extra-height-down: false
+      entity-matcher:
+        - typeof:villager
+    - name: monster
+      activation-range: 32
+      tick-interval: 20
+      wakeup-interval: 20
+      extra-height-up: true
+      extra-height-down: false
+      entity-matcher:
+        - typeof:monster
+    - name: animal
+      activation-range: 24
+      tick-interval: 20
+      wakeup-interval: 60
+      extra-height-up: false
+      extra-height-down: false
+      entity-matcher:
+        - typeof:animal
+        - typeof:ambient

@@ -1,0 +1,68 @@
+{{- $fullname := include "mc-mmo.fullname" . -}}
+{{- $ns := .Release.Namespace -}}
+{{- $try := list -}}
+{{- with .Values.shards.hub -}}
+{{- range $i := until (int .replicas) -}}
+{{- $try = append $try (printf "hub-%d" $i | quote) -}}
+{{- end -}}
+{{- end -}}
+{{- if hasKey .Values.shards "overworld" -}}
+{{- $try = append $try (quote "overworld-0") -}}
+{{- end -}}
+{{- if not $try -}}
+{{- $try = append $try (printf "%s-0" (keys .Values.shards | sortAlpha | first) | quote) -}}
+{{- end -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $fullname }}-velocity-config
+  namespace: {{ $ns }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: proxy
+data:
+  velocity.toml: |
+    config-version = "2.7"
+    bind = "0.0.0.0:25577"
+    motd = "<#09add3>Aeronautics & Colonies MMO Cluster"
+    show-max-players = 1000
+    online-mode = true
+    force-key-authentication = true
+    prevent-client-proxy-connections = false
+    player-info-forwarding-mode = "modern"
+    forwarding-secret-file = "/secrets/{{ .Values.global.forwardingSecret.key }}"
+    announce-forge = true
+    kick-existing-players = false
+    ping-passthrough = "DISABLED"
+
+    [servers]
+    {{- range $shard, $cfg := .Values.shards }}
+    {{- $svc := printf "%s-%s" $fullname $shard }}
+    {{- range $i := until (int $cfg.replicas) }}
+    {{ $shard }}-{{ $i }} = "{{ $svc }}-{{ $i }}.{{ $svc }}.{{ $ns }}.svc.cluster.local:25565"
+    {{- end }}
+    {{- end }}
+    try = [{{ join ", " $try }}]
+
+    [forced-hosts]
+
+    [advanced]
+    compression-threshold = 256
+    compression-level = -1
+    login-ratelimit = 3000
+    connection-timeout = 10000
+    read-timeout = {{ int .Values.velocity.readTimeout }}
+    haproxy-protocol = false
+    tcp-fast-open = true
+    bungee-plugin-message-channel = true
+    show-ping-requests = false
+    failover-on-unexpected-server-disconnect = true
+    announce-proxy-commands = true
+    log-command-executions = false
+    log-player-connections = true
+
+  voicechat-proxy.properties: |
+    port=24454
+    bind_address=0.0.0.0
+    voice_host={{ .Values.velocity.voiceHost }}
+    allow_pings=true

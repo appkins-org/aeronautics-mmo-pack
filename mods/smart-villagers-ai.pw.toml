@@ -1,0 +1,13 @@
+name = "Smart Villagers AI"
+filename = "smartvillagers-neoforge-1.21.1-2.0.0.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "f9a901f1f3e93d2ec68233d5637d3039bacbbcf7"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 9319343
+project-id = 1567718

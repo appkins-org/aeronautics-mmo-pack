@@ -1,0 +1,14 @@
+# Repo tooling: keep out of index.toml so servers and launchers only sync game files
+.git/
+.github/
+.cache/
+# Other packs kept for reference
+.data/
+.gitignore
+.gitattributes
+scripts/
+charts/
+*.md
+*.sh
+*.bak
+.DS_Store

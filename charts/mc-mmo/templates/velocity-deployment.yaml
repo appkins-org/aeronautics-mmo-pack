@@ -1,0 +1,91 @@
+{{- $fullname := include "mc-mmo.fullname" . -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $fullname }}-velocity
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: proxy
+spec:
+  replicas: {{ .Values.velocity.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: proxy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: proxy
+      annotations:
+        # Restart when shards are scaled, to pick up the new [servers] list
+        checksum/config: {{ include (print $.Template.BasePath "/velocity-configmap.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: velocity
+          image: {{ .Values.velocity.image }}
+          env:
+            - name: TYPE
+              value: "VELOCITY"
+            - name: VELOCITY_VERSION
+              value: "latest"
+            - name: MEMORY
+              value: {{ .Values.velocity.memory | quote }}
+            - name: JVM_OPTS
+              value: {{ printf "-Dvelocity.max-known-packs=%d" (int .Values.velocity.maxKnownPacks) | quote }}
+            # The image runs Java 25, where ZGC is always generational
+            - name: JVM_XX_OPTS
+              value: "-XX:+UseZGC"
+            - name: NETWORKADDRESS_CACHE_TTL
+              value: "10"
+            - name: REPLACE_ENV_VARIABLES
+              value: "FALSE"
+            # MINECRAFT_VERSION is mandatory with MODRINTH_PROJECTS, and the
+            # Velocity build of the plugin is only published as alpha
+            - name: MINECRAFT_VERSION
+              value: {{ .Values.global.minecraftVersion | quote }}
+            - name: MODRINTH_PROJECTS
+              value: "simple-voice-chat"
+            - name: MODRINTH_ALLOWED_VERSION_TYPE
+              value: "alpha"
+          ports:
+            - name: minecraft
+              containerPort: 25577
+              protocol: TCP
+            - name: voicechat
+              containerPort: 24454
+              protocol: UDP
+          resources:
+            {{- toYaml .Values.velocity.resources | nindent 12 }}
+          volumeMounts:
+            # The image copies /config into /server. Mounting straight into /server
+            # fails: its startup chown aborts on read-only files.
+            - name: config
+              mountPath: /config/velocity.toml
+              subPath: velocity.toml
+              readOnly: true
+            - name: config
+              mountPath: /config/plugins/voicechat/voicechat-proxy.properties
+              subPath: voicechat-proxy.properties
+              readOnly: true
+            - name: forwarding-secret
+              mountPath: /secrets
+              readOnly: true
+          readinessProbe:
+            tcpSocket:
+              port: minecraft
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: minecraft
+            initialDelaySeconds: 60
+            periodSeconds: 15
+      volumes:
+        - name: config
+          configMap:
+            name: {{ $fullname }}-velocity-config
+        - name: forwarding-secret
+          secret:
+            secretName: {{ include "mc-mmo.forwardingSecretName" . }}

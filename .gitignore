@@ -1,0 +1,7 @@
+.cache/
+*.bak
+.DS_Store
+# Exported packs
+*.mrpack
+*.zip
+.data

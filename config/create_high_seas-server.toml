@@ -1,0 +1,6 @@
+# Create: Deep Seas sailing. Options left out keep the mod's defaults.
+
+[sails]
+# Share of its speed a ship keeps when sailing into the wind. The default of 0.1 leaves
+# sailing ships nearly stuck on half of all headings.
+sailUpwindEfficiency = 0.6

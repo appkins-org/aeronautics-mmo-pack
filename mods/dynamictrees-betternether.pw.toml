@@ -1,0 +1,13 @@
+name = "Dynamic Trees - BetterNether"
+filename = "dtbetternether-1.21.1-2.6.0.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/STvBgZH8/versions/TlWICGMP/dtbetternether-1.21.1-2.6.0.jar"
+hash-format = "sha512"
+hash = "4680896e02d97e3c478ad59449f9b0cb683f780b4656f32886fc0109b9974251486ef7c4dab1bd62c41ba9cb3279c26dc5f776e5bbd23baa67d54e7af9d24497"
+
+[update]
+[update.modrinth]
+mod-id = "STvBgZH8"
+version = "TlWICGMP"

@@ -1,0 +1,30 @@
+# MineColonies 1.21.1 baseline for multi-shard MMO + Create: Aeronautics
+# Options left out keep the mod's defaults.
+
+[gameplay]
+# Cap citizens per colony to keep entity tracking and AI predictable
+maxcitizenpercolony = 100
+allowinfinitesupplychests = false
+enableindevelopmentfeatures = false
+# Prevent 24/7 offline chunk loading from starving 4-core shards
+forceloadcolony = false
+colonyloadstrictness = 1
+
+[claims]
+# Keep colonies small enough to fit inside regional ReTerraForged shards
+maxColonySize = 20
+initialColonySize = 4
+minColonyDistance = 12
+
+[combat]
+pvp_mode = false
+
+[permissions]
+# Set to false if a Sponge plugin handles claims. Airship controls work inside
+# colonies either way, through the minecolonies:protectionexception block tag in
+# world/datapacks/aeronautics-mmo.
+enablecolonyprotection = true
+# Explosions spare blocks, citizens and animals; players and hostile mobs still take
+# damage. Never use DAMAGE_NOTHING: MineColonies 1.1.1457 throws a NullPointerException
+# on any explosion inside a colony that has a town hall.
+turnoffexplosionsincolonies = "DAMAGE_PLAYERS"

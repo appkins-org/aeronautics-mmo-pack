@@ -1,0 +1,13 @@
+name = "Nitro Performance"
+filename = "nitro-1.5.0.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "93676b8efed27454c4380fee10ce872f0ce94706"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10317683
+project-id = 1687689

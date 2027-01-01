@@ -1,0 +1,13 @@
+name = "Dynamic Trees - Terralith (dead tree fix)"
+filename = "dtterralith-1.3.0.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "03d2f54b109feb4f8c1d103498a25ff39268e395"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10107678
+project-id = 1857828

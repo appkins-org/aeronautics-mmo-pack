@@ -1,0 +1,3 @@
+[gameplay]
+# Lets players upload their own schematics (used by the MineColonies build tool)
+allowPlayerSchematics = true

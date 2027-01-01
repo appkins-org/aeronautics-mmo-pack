@@ -1,0 +1,6 @@
+# Options left out keep the mod's defaults.
+
+[entities.culling]
+# Chloride hides entities more than 64 blocks away. Airship propellers, boreheads and
+# mounted cannons are entities, so without this they vanish from ships still in view.
+entityWhitelist = ["iceandfire:all", "create:all", "aeronautics:all", "simulated:all", "offroad:all", "createbigcannons:all"]

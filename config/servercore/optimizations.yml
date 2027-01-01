@@ -1,0 +1,3 @@
+# Startup-only toggles
+# Cheaper mob spawning; slightly less accurate at biome borders
+fast-biome-lookups: true

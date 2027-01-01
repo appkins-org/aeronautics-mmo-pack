@@ -1,0 +1,13 @@
+{
+  "values": [
+    { "id": "#create:seats", "required": false },
+    { "id": "create:controls", "required": false },
+    { "id": "create:contraption_controls", "required": false },
+    { "id": "create:lectern_controller", "required": false },
+    { "id": "create:redstone_link", "required": false },
+    { "id": "create:analog_lever", "required": false },
+    { "id": "simulated:steering_wheel", "required": false },
+    { "id": "simulated:throttle_lever", "required": false },
+    { "id": "simulated:linked_typewriter", "required": false }
+  ]
+}

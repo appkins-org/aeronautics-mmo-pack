@@ -1,0 +1,23 @@
+# Dynamic Trees 1.21.1 baseline for ReTerraForged + Create: Aeronautics
+# Options left out keep the mod's defaults.
+
+[seeds]
+# Slow forest spread on long-lived shards (defaults: 1.0 and 0.167)
+leavesSeedDropRate = 0.15
+seedPlantRate = 0.05
+seedTimeToLive = 1200
+# Seeds only plant themselves in forest-like biomes
+seedOnlyForest = true
+
+[trees]
+# 25% slower than the default of 0.5, to keep random-tick load low
+treeGrowthMultiplier = 0.375
+treeHarvestMultiplier = 1.0
+diseaseChance = 0.0
+
+[interaction]
+# Set to false if a physics addon also fells trees
+enableFallingTrees = true
+
+[world]
+worldGen = true

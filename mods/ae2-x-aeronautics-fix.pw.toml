@@ -1,0 +1,13 @@
+name = "AE2 x Aeronautics Fix"
+filename = "ae2-aeronautics-fix-1.0.0-neoforge-1.21.1.jar"
+side = "server"
+
+[download]
+hash-format = "sha1"
+hash = "dde5c37c05f4d034190d64f439be83cc7b72a5bc"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10349344
+project-id = 1878783

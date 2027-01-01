@@ -1,0 +1,2 @@
+# index.toml hashes raw bytes, so never convert line endings
+* -text

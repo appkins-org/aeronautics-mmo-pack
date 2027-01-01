@@ -1,0 +1,8 @@
+name = "reterraforged-preset"
+filename = "reterraforged-preset-1.21.1.zip"
+side = "server"
+
+[download]
+url = "https://github.com/Vladeezyy/reterraforged/releases/download/v0.0.48-1.21.1/reterraforged-preset-1.21.1.zip"
+hash-format = "sha256"
+hash = "f99bcd7ee2ca75d00c9b24adbe20f13ec20a181570550f110b30b363e0f17b94"
