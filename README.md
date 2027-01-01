@@ -21,7 +21,8 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 ## Playing on Linux or Steam Deck
 
 1. On a Steam Deck or Steam Machine, switch to Desktop Mode.
-2. Put `aeronautics-mmo-installer.desktop` on the desktop and double-click it. If the
+2. Download [aeronautics-mmo-installer.desktop](https://github.com/appkins-org/aeronautics-mmo-pack/releases/latest/download/aeronautics-mmo-installer.desktop),
+   put it on the desktop and double-click it. If the
    system asks, allow it to run. If the browser added `.download` to the name, remove that.
 3. Sign in with the Microsoft account that owns Minecraft when Prism Launcher asks.
 4. Start the game from Steam.

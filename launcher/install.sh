@@ -136,8 +136,7 @@ fi
 
 step "Done"
 echo "Start the game from Steam or the app menu. The first start also downloads Minecraft."
-echo "It then asks for a restart to finish setting up the trees: choose Quit Minecraft and"
-echo "start the game again. $SERVER is already in the multiplayer list."
+echo "$SERVER is already in the multiplayer list."
 if ((${#todo[@]})); then
     echo "Still to do:"
     printf '  - %s\n' "${todo[@]}"
