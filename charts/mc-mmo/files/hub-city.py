@@ -3,6 +3,10 @@
 
     hub-city.py --world /data/world --shards 12
 
+The houses and airships are those of the Integrated Villages mod, read from its jar by
+hub_templates.py; the streets, walls, gates and the spire are generated here to match. The
+residents are villagers that MCA Reborn turns into people when they first load.
+
 Runs in an init container on hub pods, so it only uses the standard library. The same
 arguments always give the same city. It runs once per world: after that the world
 belongs to the game and can be edited there. An existing world without a city is moved
@@ -19,10 +23,14 @@ import json
 import math
 import os
 import random
+import shutil
 import struct
 import sys
 import time
 import zlib
+
+import hub_templates
+from hub_templates import Byte, ByteArray, Double, Float, Int, IntArray, Long, Short
 
 DATA_VERSION = 3955  # Minecraft 1.21.1
 GROUND = 100  # y of the street surface
@@ -34,10 +42,10 @@ FALL_Y = 70  # so does a player below this height
 EXTENT = 560
 SIZE = EXTENT * 2
 PLAZA = 72
-RINGS = ((115, 3), (160, 4), (250, 3), (295, 4), (340, 3), (385, 4), (428, 4))  # radius, half width
+RINGS = ((115, 3), (160, 4), (250, 4), (345, 3), (428, 4))  # radius, half width
 CANAL = (201, 209)
 
-VOID, ROAD, WALK, LOT, SQUARE, WATER, PARK, WALL, LEDGE, ALLEY, BUILT = range(11)
+VOID, ROAD, WALK, LOT, SQUARE, WATER, PARK, WALL, LEDGE, ALLEY, BUILT, PATH = range(12)
 
 
 # --- blocks -----------------------------------------------------------------
@@ -51,8 +59,6 @@ def b(name):
     if ":" not in name:
         name = "minecraft:" + name
     if name not in IDS:
-        if len(STATES) == 256:
-            sys.exit("too many block states: sections store one byte per block")
         IDS[name] = len(STATES)
         STATES.append(name)
     return IDS[name]
@@ -63,13 +69,14 @@ AIR = 0
 
 class World:
     def __init__(self):
-        self.chunks = {}  # (cx, cz) -> {section y: bytearray(4096)}
-        self.block_entities = {}  # (cx, cz) -> [nbt compound]
+        self.chunks = {}  # (cx, cz) -> {section y: array of 4096 state ids}
+        self.block_entities = {}  # (x, y, z) -> (state id, nbt compound)
+        self.entities = {}  # (cx, cz) -> [nbt compound]
 
     def section(self, cx, sy, cz):
         chunk = self.chunks.setdefault((cx, cz), {})
         if sy not in chunk:
-            chunk[sy] = bytearray(4096)
+            chunk[sy] = array.array("H", bytes(8192))
         return chunk[sy]
 
     def set(self, x, y, z, block):
@@ -84,7 +91,7 @@ class World:
             return
         for cx in range(x0 >> 4, ((x1 - 1) >> 4) + 1):
             xs, xe = max(x0 - cx * 16, 0), min(x1 - cx * 16, 16)
-            row = bytes((block,)) * (xe - xs)
+            row = array.array("H", (block,)) * (xe - xs)
             for cz in range(z0 >> 4, ((z1 - 1) >> 4) + 1):
                 zs, ze = max(z0 - cz * 16, 0), min(z1 - cz * 16, 16)
                 for sy in range(y0 >> 4, ((y1 - 1) >> 4) + 1):
@@ -98,29 +105,26 @@ class World:
         for y in range(y0, y1):
             self.set(x, y, z, block)
 
-    def entity(self, x, y, z, kind, **data):
-        self.block_entities.setdefault((x >> 4, z >> 4), []).append(
-            {"id": "minecraft:" + kind, "x": Int(x), "y": Int(y), "z": Int(z), "keepPacked": Byte(0), **data})
+    def entity(self, x, y, z, nbt):
+        """Attach data to the block that is there now. Dropped if that block is replaced."""
+        self.block_entities[x, y, z] = self.get(x, y, z), nbt
+
+    def spawn(self, x, y, z, nbt):
+        nbt = {**nbt, "Pos": [Double(x), Double(y), Double(z)], "Motion": [Double(0)] * 3,
+               "UUID": IntArray(Int(random_int(len(self.entities), x, y, z, i)) for i in range(4))}
+        self.entities.setdefault((math.floor(x) >> 4, math.floor(z) >> 4), []).append(nbt)
 
     def sign(self, x, y, z, rotation, lines, wood="dark_oak"):
         self.set(x, y, z, b(f"{wood}_sign[rotation={rotation % 16},waterlogged=false]"))
         text = {"messages": [json.dumps({"text": t}) for t in (list(lines) + [""] * 4)[:4]],
                 "color": "orange", "has_glowing_text": Byte(1)}
-        self.entity(x, y, z, "sign", front_text=text, back_text=text, is_waxed=Byte(1))
+        self.entity(x, y, z, {"id": "minecraft:sign", "front_text": text, "back_text": text, "is_waxed": Byte(1)})
 
 
 # --- NBT and region files ---------------------------------------------------
 
-class Byte(int):
-    pass
-
-
-class Int(int):
-    pass
-
-
-class Long(int):
-    pass
+def random_int(*key):
+    return zlib.crc32(repr(key).encode()) - (1 << 31)
 
 
 def nbt_payload(v):
@@ -131,6 +135,16 @@ def nbt_payload(v):
         return 3, struct.pack(">i", v)
     if isinstance(v, Long):
         return 4, struct.pack(">q", v)
+    if isinstance(v, Short):
+        return 2, struct.pack(">h", v)
+    if isinstance(v, Float):
+        return 5, struct.pack(">f", v)
+    if isinstance(v, Double):
+        return 6, struct.pack(">d", v)
+    if isinstance(v, ByteArray):
+        return 7, struct.pack(">i", len(v)) + v
+    if isinstance(v, IntArray):
+        return 11, struct.pack(f">i{len(v)}i", len(v), *v)
     if isinstance(v, str):
         raw = v.encode()
         return 8, struct.pack(">H", len(raw)) + raw
@@ -162,22 +176,25 @@ def pack_section(sec):
     states = {"palette": [state_nbt(STATES[i]) for i in used]}
     if len(used) > 1:
         bits = max(4, (len(used) - 1).bit_length())
-        local = bytearray(256)
-        for i, u in enumerate(used):
-            local[u] = i
-        sec = sec.translate(bytes(local))
+        local = {u: i for i, u in enumerate(used)}
+        sec = [local[i] for i in sec]
         per = 64 // bits
         count = (4096 + per - 1) // per
-        sec += bytes(per * count - 4096)
-        total = 0
-        for j in range(per):  # the j-th entry of every long at once
-            lane = bytearray(count * 8)
-            lane[0::8] = sec[j::per]
-            total |= int.from_bytes(lane, "little") << (j * bits)
-        longs = array.array("Q", total.to_bytes(count * 8, "little"))
-        if sys.byteorder == "little":
-            longs.byteswap()
-        states["data"] = longs.tobytes()
+        sec += [0] * (per * count - 4096)
+        if bits <= 8:
+            sec = bytes(sec)
+            total = 0
+            for j in range(per):  # the j-th entry of every long at once
+                lane = bytearray(count * 8)
+                lane[0::8] = sec[j::per]
+                total |= int.from_bytes(lane, "little") << (j * bits)
+            longs = array.array("Q", total.to_bytes(count * 8, "little"))
+            if sys.byteorder == "little":
+                longs.byteswap()
+            states["data"] = longs.tobytes()
+        else:
+            states["data"] = b"".join(
+                struct.pack(">Q", sum(sec[i * per + j] << (j * bits) for j in range(per))) for i in range(count))
     return states
 
 
@@ -195,16 +212,16 @@ def chunk_nbt(cx, cz, sections, block_entities):
     return b"\x0a\0\0" + nbt_payload(root)[1]
 
 
-def write_regions(world, folder):
+def write_region_files(folder, chunks):
+    """chunks: {(cx, cz): uncompressed nbt}"""
     os.makedirs(folder)
     regions = {}
-    for (cx, cz), sections in world.chunks.items():
-        if any(any(s) for s in sections.values()):
-            regions.setdefault((cx >> 5, cz >> 5), []).append((cx, cz, sections))
-    for (rx, rz), chunks in sorted(regions.items()):
+    for cx, cz in sorted(chunks):
+        regions.setdefault((cx >> 5, cz >> 5), []).append((cx, cz))
+    for (rx, rz), members in sorted(regions.items()):
         locations, stamps, body = bytearray(4096), bytearray(4096), bytearray()
-        for cx, cz, sections in sorted(chunks, key=lambda c: c[:2]):
-            raw = zlib.compress(chunk_nbt(cx, cz, sections, world.block_entities.get((cx, cz), [])), 4)
+        for cx, cz in members:
+            raw = zlib.compress(chunks[cx, cz](), 4)
             raw = struct.pack(">ib", len(raw) + 1, 2) + raw
             raw += bytes(-len(raw) % 4096)
             slot = ((cx & 31) + (cz & 31) * 32) * 4
@@ -215,79 +232,128 @@ def write_regions(world, folder):
             f.write(locations + stamps + body)
 
 
+def write_world(world, folder):
+    """Write the folders region and entities."""
+    attached = {}
+    for (x, y, z), (block, nbt) in world.block_entities.items():
+        if world.get(x, y, z) == block:
+            attached.setdefault((x >> 4, z >> 4), []).append(
+                {**nbt, "x": Int(x), "y": Int(y), "z": Int(z), "keepPacked": Byte(0)})
+    write_region_files(os.path.join(folder, "region"), {
+        (cx, cz): lambda cx=cx, cz=cz, sections=sections: chunk_nbt(cx, cz, sections, attached.get((cx, cz), []))
+        for (cx, cz), sections in world.chunks.items() if any(any(s) for s in sections.values())})
+    write_region_files(os.path.join(folder, "entities"), {
+        (cx, cz): lambda cx=cx, cz=cz, members=members: b"\x0a\0\0" + nbt_payload({
+            "DataVersion": Int(DATA_VERSION), "Position": IntArray((Int(cx), Int(cz))), "Entities": members})[1]
+        for (cx, cz), members in world.entities.items()})
+
+
 # --- palette of the city ----------------------------------------------------
 
 LANTERN = b("lantern[hanging=false,waterlogged=false]")
 HANGING = b("lantern[hanging=true,waterlogged=false]")
 LADDER = b("ladder[facing=south,waterlogged=false]")
-CHAIN = b("chain[axis=y,waterlogged=false]")
 ROD = b("lightning_rod[facing=up,powered=false,waterlogged=false]")
-POST = b("dark_oak_fence")
+POST = b("spruce_fence")
 GLASS = b("create:framed_glass")
 BRASS = b("create:brass_casing")
-COPPER = b("create:copper_casing")
-ANDESITE = b("create:andesite_casing")
-IRON = b("create:industrial_iron_block")
 WARM = b("ochre_froglight[axis=y]")
-SMOKE = b("campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]")
+TIMBER = b("stripped_dark_oak_log[axis=y]")
+BEAM = b("dark_oak_planks")
 
-# what the ground is made of, eight choices per zone
-SURFACE = {
-    ROAD: ["stone_bricks"] * 4 + ["andesite", "polished_andesite", "cobblestone", "stone_bricks"],
-    WALK: ["smooth_stone"] * 6 + ["polished_andesite"] * 2,
-    LOT: ["grass_block[snowy=false]"] * 8,
-    PARK: ["grass_block[snowy=false]"] * 8,
-    LEDGE: ["grass_block[snowy=false]"] * 5 + ["coarse_dirt", "stone", "andesite"],
-    WALL: ["stone_bricks"] * 8,
-    ALLEY: ["cobblestone"] * 4 + ["gravel", "andesite", "cobblestone", "mossy_cobblestone"],
-    BUILT: ["stone"] * 8,
+
+def mix(names):
+    """A weathered surface: the same position always gets the same one of eight blocks."""
+    ids = [b(n) for n in names.split()]
+    assert len(ids) == 8
+
+    def pick(x, y, z):
+        h = (x * 73856093 ^ y * 19349663 ^ z * 83492791) & 0xFFFFFF
+        return ids[(h ^ h >> 7 ^ h >> 13) & 7]
+    return pick
+
+
+MASONRY = mix("stone_bricks stone_bricks stone_bricks cracked_stone_bricks andesite tuff_bricks stone mossy_stone_bricks")
+FOOTING = mix("cobblestone mossy_cobblestone tuff cobbled_deepslate cobblestone stone andesite deepslate_bricks")
+DAUB = mix("mud_bricks mud_bricks packed_mud packed_mud packed_mud mud_bricks mud_bricks packed_mud")
+COPPER = mix("waxed_weathered_cut_copper waxed_weathered_cut_copper waxed_oxidized_cut_copper waxed_weathered_copper "
+             "waxed_exposed_cut_copper waxed_weathered_cut_copper waxed_oxidized_cut_copper waxed_weathered_cut_copper")
+SHINGLE = mix("dark_oak_planks dark_oak_planks spruce_planks dark_oak_planks create:cut_scoria dark_oak_planks spruce_planks dark_oak_planks")
+DECKING = mix("spruce_planks spruce_planks spruce_planks spruce_planks stripped_spruce_log[axis=x] spruce_planks spruce_planks stripped_spruce_wood[axis=x]")
+
+
+def rampart(x, y, z):
+    """Masonry that gets rougher towards the ground."""
+    worn = (x * 31 + z * 17 + y * 7) % 5
+    return (FOOTING if y - GROUND < 3 + worn else MASONRY)(x, y, z)
+
+
+# Streets use the materials of each village's own paths, eight choices each
+STREETS = {
+    "clockwork_village": "stone_bricks tuff_bricks andesite polished_andesite stone stone_bricks cobblestone tuff",
+    "mediterranean_village": "gravel gravel mossy_cobblestone andesite gravel cobblestone andesite mossy_cobblestone",
+    "marketstead_village": "packed_mud coarse_dirt mud_bricks packed_mud rooted_dirt coarse_dirt mud_bricks packed_mud",
+    "tavern_village": "create:scoria create:scoria create:cut_scoria coarse_dirt create:scoria create:cut_scoria tuff create:scoria",
+    "minka_village": "dirt_path coarse_dirt dirt_path rooted_dirt gravel dirt_path coarse_dirt dirt_path",
+    "pirate_village": "cobbled_deepslate create:cut_deepslate deepslate[axis=y] coarse_dirt cobbled_deepslate gravel basalt[axis=y] tuff",
+    "mossy_mounds": "packed_mud dirt_path mud_bricks dirt_path rooted_dirt packed_mud moss_block mossy_cobblestone",
 }
-
-
-class Roof:
-    def __init__(self, full, stairs):
-        self.full = b(full)
-        side = lambda facing, shape="straight": b(
-            f"{stairs}[facing={facing},half=bottom,shape={shape},waterlogged=false]")
-        self.north, self.south = side("south"), side("north")  # the sides, not the facing
-        self.west, self.east = side("east"), side("west")
-        self.nw, self.ne = side("south", "outer_left"), side("south", "outer_right")
-        self.se, self.sw = side("north", "outer_left"), side("north", "outer_right")
-
-
-SLATE = Roof("deepslate_tiles", "deepslate_tile_stairs")
-TILE = Roof("bricks", "brick_stairs")
-VERDIGRIS = Roof("waxed_oxidized_cut_copper", "waxed_oxidized_cut_copper_stairs")
-BRIGHT = Roof("waxed_cut_copper", "waxed_cut_copper_stairs")
-WOOD = Roof("dark_oak_planks", "dark_oak_stairs")
-
-# wall, pillar, band between floors, floor, roofs, door
-STYLES = {
-    "crown": [
-        (b("smooth_quartz"), BRASS, b("waxed_cut_copper"), b("polished_diorite"), (VERDIGRIS, BRIGHT), "dark_oak"),
-        (b("deepslate_bricks"), BRASS, b("polished_deepslate"), b("polished_andesite"), (BRIGHT, SLATE), "dark_oak"),
-        (b("bricks"), IRON, b("waxed_exposed_cut_copper"), b("spruce_planks"), (VERDIGRIS,), "spruce"),
-        (b("light_gray_concrete"), COPPER, b("waxed_cut_copper"), b("polished_andesite"), (VERDIGRIS,), "spruce"),
-    ],
-    "market": [
-        (b("bricks"), b("stone_bricks"), b("smooth_stone"), b("spruce_planks"), (SLATE, VERDIGRIS), "spruce"),
-        (b("mud_bricks"), b("stripped_dark_oak_log[axis=y]"), b("dark_oak_planks"), b("oak_planks"), (TILE, SLATE), "dark_oak"),
-        (b("smooth_sandstone"), b("bricks"), b("cut_sandstone"), b("oak_planks"), (TILE, VERDIGRIS), "oak"),
-        (b("polished_andesite"), ANDESITE, b("bricks"), b("spruce_planks"), (SLATE,), "spruce"),
-    ],
-    "homes": [
-        (b("white_terracotta"), b("stripped_dark_oak_log[axis=y]"), b("dark_oak_planks"), b("oak_planks"), (SLATE, TILE), "dark_oak"),
-        (b("calcite"), b("spruce_log[axis=y]"), b("spruce_planks"), b("spruce_planks"), (TILE, WOOD), "spruce"),
-        (b("yellow_terracotta"), b("stripped_spruce_log[axis=y]"), b("spruce_planks"), b("oak_planks"), (TILE, SLATE), "oak"),
-        (b("bricks"), b("dark_oak_log[axis=y]"), b("stone_bricks"), b("spruce_planks"), (SLATE,), "dark_oak"),
-    ],
-    "works": [
-        (b("bricks"), IRON, b("polished_deepslate"), b("polished_andesite"), (SLATE, VERDIGRIS), "spruce"),
-        (b("deepslate_bricks"), ANDESITE, b("bricks"), b("polished_andesite"), (SLATE,), "dark_oak"),
-        (b("mud_bricks"), COPPER, b("stone_bricks"), b("polished_andesite"), (BRIGHT, VERDIGRIS), "spruce"),
-    ],
+WALKS = {
+    "clockwork_village": "polished_tuff polished_andesite stone_bricks polished_tuff",
+    "mediterranean_village": "andesite cobblestone mud_bricks andesite",
+    "marketstead_village": "mud_bricks mud_bricks andesite packed_mud",
+    "tavern_village": "create:cut_scoria create:cut_tuff mud_bricks create:cut_scoria",
+    "minka_village": "andesite stone cobblestone andesite",
+    "pirate_village": "create:cut_deepslate mangrove_planks cobbled_deepslate create:cut_deepslate",
+    "mossy_mounds": "mossy_cobblestone moss_block mud_bricks mossy_cobblestone",
 }
-AWNINGS = [b(c + "_wool") for c in ("red", "blue", "green", "orange", "white")]
+# Most copies of a building in the city; 14 for those not listed
+LANDMARKS = {"clock": 1, "cathedral": 1, "tavern": 2, "manor": 3, "armorer": 2, "engineer": 3, "observatory": 3,
+             "library": 3, "cleric": 3, "greenhouse": 5, "airship_house1": 5, "farmhouse": 4, "party_tree": 1,
+             "pond": 3, "torii": 2, "fountain": 3, "bell": 3, "well": 4, "windmill": 5, "waystone": 1}
+# What stands along the streets besides houses, and what fills the gardens
+STALLS = {
+    "mediterranean_village": "market/market_stall{1-8}", "tavern_village": "market/market_stall{1-7}",
+    "pirate_village": "market/market_stall{1-7}", "marketstead_village": "deco/market{1-3}",
+}
+YARDS = {
+    "clockwork_village": "path/fountain path/bell path/well path/tree_large deco/wagon deco/windmill deco/tank deco/tree_small deco/hay",
+    "mediterranean_village": "house/cathedral well/well",
+    "marketstead_village": "house/cathedral path/intersection3 deco/farm{1-3} deco/pen{1-3}",
+    "tavern_village": "well/well1 well/well2",
+    "minka_village": "path/pond path/torii path/fountain path/gates1 deco/azalea deco/cherry1 deco/cherry2 deco/bonsai deco/light1",
+    "pirate_village": "",
+    "mossy_mounds": "party_tree/party_tree path/pond path/wagon path/tree path/farm{1-4} path/campfire path/table1 path/table2",
+}
+NOT_ALONE = {"airship_house2", "cartographer2", "leatherworker2", "leatherworker3", "bakery_lets_do"}
+SHIPS = ["mason", "cleric", "leatherworker", "library", "fletcher", "cartographer", "farmhouse", "cargo"]
+
+PROFESSIONS = {"cleric": "cleric", "cathedral": "cleric", "library": "librarian", "observatory": "cartographer",
+               "cartographer": "cartographer", "blacksmith": "weaponsmith", "armorer": "armorer", "toolsmith": "toolsmith",
+               "engineer": "toolsmith", "mechanic": "toolsmith", "butcher": "butcher", "bakery": "farmer", "farm": "farmer",
+               "botanist": "farmer", "greenhouse": "farmer", "windmill": "farmer", "fletcher": "fletcher", "mason": "mason",
+               "shepard": "shepherd", "beastery": "leatherworker", "stable": "leatherworker", "fisherman": "fisherman",
+               "leatherworker": "leatherworker", "clock": "toolsmith"}
+# Decides how MCA dresses them
+LOOKS = {"clockwork_village": "plains", "mediterranean_village": "savanna", "marketstead_village": "plains",
+         "tavern_village": "taiga", "minka_village": "plains", "pirate_village": "swamp", "mossy_mounds": "taiga",
+         "airship_village": "snow"}
+RESIDENTS = 240  # people in the houses; each costs server and client time when near a player
+
+
+def expand(pattern):
+    """'a{1-3} b' -> a1 a2 a3 b"""
+    out = []
+    for word in pattern.split():
+        head, _, rest = word.partition("{")
+        if rest:
+            low, high = rest.rstrip("}").split("-")
+            out += [f"{head}{i}" for i in range(int(low), int(high) + 1)]
+        else:
+            out.append(word)
+    return out
+
+
 LEAVES = [b(f"{w}_leaves[distance=1,persistent=true,waterlogged=false]") for w in ("oak", "cherry", "azalea")]
 TRUNKS = [b(f"{w}_log[axis=y]") for w in ("oak", "cherry", "oak")]
 FLOWERS = [b(f) for f in ("short_grass", "poppy", "cornflower", "oxeye_daisy", "short_grass", "fern")]
@@ -306,8 +372,11 @@ def digit_at(text, col, row):
 # --- the city ---------------------------------------------------------------
 
 class City:
-    def __init__(self, shards, seed):
+    def __init__(self, shards, seed, library):
         self.world = World()
+        self.library = library
+        self.boxes = {}
+        self.residents = []
         self.rnd = random.Random(seed)
         # Small clusters get several gates per shard, so the city still has avenues
         self.gates = shards
@@ -336,12 +405,23 @@ class City:
         return self.gates % 4 == 0 and gate % (self.gates // 4) == 0
 
     def build(self):
-        for name in ("plan", "lots", "island", "ground", "buildings", "gardens", "lamps",
-                     "spire", "plaza", "wall", "gatehouses", "skyships"):
+        for name in ("plan", "lots", "island", "ground", "buildings", "gardens", "spire", "plaza", "lamps",
+                     "wall", "gatehouses", "skyships", "people"):
             started = time.time()
             getattr(self, name)()
             print(f"  {name}: {time.time() - started:.1f}s", flush=True)
         return self.world
+
+    def theme(self, x, z):
+        """Which village this part of the city belongs to."""
+        r = math.hypot(x, z)
+        if r < 160:
+            return "clockwork_village"
+        if r < 250:
+            return "mediterranean_village" if x + z > 0 else "marketstead_village"
+        if r < 345:
+            return "tavern_village" if z < 0 else "minka_village"
+        return "pirate_village" if x < 0 else "mossy_mounds"
 
     # street plan
     def plan(self):
@@ -349,7 +429,7 @@ class City:
         trig = [(math.cos(i * step / 2), math.sin(i * step / 2)) for i in range(2 * n)]
         half = [7 if self.is_major(i) else 4 for i in range(n)]
         bands = [r for r, _ in RINGS if r >= 160]
-        parks = {(s, r) for s in range(2 * n) for r in bands if self.rnd.random() < 0.11}
+        parks = {(s, r) for s in range(2 * n) for r in bands if self.rnd.random() < 0.05}
         rings = [VOID] * (ISLAND + 2)
         for r in range(ISLAND + 2):
             rings[r] = LOT
@@ -388,69 +468,151 @@ class City:
                         sector = math.floor(turn) % n
                         c, s = trig[2 * sector + 1]
                         off = abs(x * c + z * s)
-                        if off <= 2.5:
+                        # side streets skip every other block, which leaves room for the big buildings
+                        open_block = r >= 253 and (n > 16 or (sector + (r >= 347)) % 2)
+                        if open_block:
+                            pass
+                        elif off <= 2.5:
                             zone = ROAD
                         elif off <= 4 and zone not in (ROAD, WATER):
                             zone = WALK
-                        elif zone == LOT:
+                        if zone == LOT:
                             band = next((i for i in reversed(bands) if r > i), 0)
                             if (math.floor(turn * 2) % (2 * n), band) in parks:
                                 zone = PARK
                 row[x + EXTENT] = zone
 
-    # pack buildings into the blocks between the streets
-    def lots(self):
-        self.plots = []
-        rnd = self.rnd
-        sizes = {"crown": (14, 22), "market": (9, 17), "homes": (7, 13), "works": (11, 26)}
-        for z in range(-430, 430, 2):
-            for x in range(-430, 430, 2):
-                if self.zone(x, z) != LOT:
-                    continue
-                r = math.hypot(x, z)
-                if r < 160:
-                    kind = "crown"
-                elif r < 250:
-                    kind = "market"
-                elif r < 340:
-                    kind = "homes"
-                else:
-                    kind = "works" if rnd.random() < 0.55 else "homes"
-                low, high = sizes[kind]
-                w, d = rnd.randint(low, high), rnd.randint(low, high)
-                while True:
-                    want = bytes((LOT,)) * w
-                    if all(self.zones[zz + EXTENT][x + EXTENT:x + EXTENT + w] == want for zz in range(z, z + d)):
-                        break
-                    w, d = w - 2, d - 2
-                    if min(w, d) < 7:
-                        w = 0
-                        break
-                if not w:
-                    continue
-                gap = 1 if kind == "market" else 2
-                for zz in range(z - gap, z + d + gap):
-                    row = self.zones[zz + EXTENT]
-                    for xx in range(x - gap + EXTENT, x + w + gap + EXTENT):
-                        if row[xx] == LOT:
-                            row[xx] = ALLEY
-                for zz in range(z, z + d):
-                    self.zones[zz + EXTENT][x + EXTENT:x + EXTENT + w] = bytes((BUILT,)) * w
-                self.plots.append((x, z, w, d, kind, self.street_side(x, z, w, d)))
+    # put the villages' buildings into the blocks between the streets
+    def box(self, name, turns):
+        """Ground a turned building covers, around its door: (x0, z0, x1, z1), half-open."""
+        key = (name, turns)
+        if key not in self.boxes:
+            spots = {(block[0], block[2]) for block in self.library.piece(name).blocks}
+            xs, zs = zip(*(hub_templates.turn_cell(x, z, turns) for x, z in spots))
+            self.boxes[key] = min(xs), min(zs), max(xs) + 1, max(zs) + 1
+        return self.boxes[key]
 
-    def street_side(self, x, z, w, d):
-        """Side closest to a street, for the front door."""
-        best = (99, "south")
-        for side, px, pz, dx, dz in (("north", x + w // 2, z - 1, 0, -1), ("south", x + w // 2, z + d, 0, 1),
-                                     ("west", x - 1, z + d // 2, -1, 0), ("east", x + w, z + d // 2, 1, 0)):
-            for i in range(40):
-                zone = self.zone(px + dx * i, pz + dz * i)
-                if zone == BUILT:
+    def turned_blocks(self, name, turns):
+        states = hub_templates.Turned(turns)
+        for x, y, z, state, nbt in self.library.piece(name).blocks:
+            x, z = hub_templates.turn_cell(x, z, turns)
+            yield x, y, z, b(states[state]), nbt
+
+    def full_name(self, theme, short):
+        folder, leaf = short.split("/")
+        return f"{theme}/{folder}/{theme}_{leaf}"
+
+    def lots(self):
+        rnd, self.sites = self.rnd, []
+        fronts = {theme: [] for theme in STREETS}
+        spots = {theme: [] for theme in STREETS}
+        steps = ((0, -1), (1, 0), (0, 1), (-1, 0))  # north, east, south, west
+        for z in range(-430, 430):
+            row = self.zones[z + EXTENT]
+            for x in range(-430, 430):
+                if row[x + EXTENT] != LOT:
+                    continue
+                for side, (dx, dz) in enumerate(steps):
+                    if self.zone(x + dx, z + dz) in (WALK, ROAD):
+                        fronts[self.theme(x, z)].append((x, z, side))
+                if not (x % 3 or z % 3):
+                    spots[self.theme(x, z)].append((x, z, rnd.randrange(4)))
+        for theme in STREETS:
+            houses = [n for n in self.library.names if n.startswith(f"{theme}/house/") and not n.endswith("_bottom")
+                      and n.split(f"/{theme}_")[1] not in NOT_ALONE and self.library.piece(n).door]
+            stalls = [self.full_name(theme, n) for n in expand(STALLS.get(theme, ""))]
+            yards = [self.full_name(theme, n) for n in expand(YARDS[theme])]
+            rnd.shuffle(fronts[theme])
+            rnd.shuffle(spots[theme])
+            # a landmark without a street door goes first, or it finds no room
+            self.settle([n for n in yards if "/house/" in n or "party_tree" in n], spots[theme], False)
+            self.settle(houses, fronts[theme], True)
+            self.settle(stalls, fronts[theme], True)
+            self.settle(yards, spots[theme], False)
+
+    def settle(self, names, places, doors):
+        """Place buildings in turns, the largest first, until none fits or each has enough copies."""
+        def area(name):
+            x0, z0, x1, z1 = self.box(name, 0)
+            return (x1 - x0) * (z1 - z0)
+
+        waiting = [(n, self.openings(n, places, doors)) for n in sorted(names, key=area, reverse=True)]
+        copies = dict.fromkeys(names, 0)
+        while waiting:
+            left = []
+            for name, openings in waiting:
+                found = next(openings, None)
+                if found is None:
+                    continue
+                x, z, turns = found
+                self.claim(name, x, z, turns, doors)
+                copies[name] += 1
+                if copies[name] < LANDMARKS.get(name.split("_village_")[-1].split("mossy_mounds_")[-1], 14 if doors else 7):
+                    left.append((name, openings))
+            waiting = left
+
+    def openings(self, name, places, doors):
+        """Where a building fits. Land only fills up, so every place is tried once."""
+        side = hub_templates.COMPASS.index(self.library.piece(name).door) if doors else 0
+        want = {}
+        for x, z, facing in places:
+            turns = (facing - side) % 4
+            x0, z0, x1, z1 = self.box(name, turns)
+            row = want.setdefault(x1 - x0, bytes((LOT,)) * (x1 - x0))
+            dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[facing]
+            for back in (1, 3, 5, 8, 12, 18, 26) if doors else (0,):
+                px, pz = x - dx * back, z - dz * back
+                if (self.zone(px + x0, pz + z0) == LOT and self.zone(px + x1 - 1, pz + z1 - 1) == LOT
+                        and self.zone(px + x0, pz + z1 - 1) == LOT and self.zone(px + x1 - 1, pz + z0) == LOT
+                        and all(self.zones[zz + EXTENT][px + x0 + EXTENT:px + x1 + EXTENT] == row
+                                for zz in range(pz + z0, pz + z1))
+                        and all(self.zone(x - dx * i, z - dz * i) in (LOT, ALLEY, PATH) for i in range(back))):
+                    yield px, pz, turns
                     break
-                if zone in (ROAD, WALK):
-                    best = min(best, (i, side))
+
+    def claim(self, name, x, z, turns, doors):
+        x0, z0, x1, z1 = self.box(name, turns)
+        for zz in range(z + z0 - 1, z + z1 + 1):
+            row = self.zones[zz + EXTENT]
+            for xx in range(x + x0 - 1 + EXTENT, x + x1 + 1 + EXTENT):
+                if row[xx] == LOT:
+                    row[xx] = ALLEY
+        for zz in range(z + z0, z + z1):
+            self.zones[zz + EXTENT][x + x0 + EXTENT:x + x1 + EXTENT] = bytes((BUILT,)) * (x1 - x0)
+        if doors:  # a path from the door to the street
+            side = hub_templates.turn_side(self.library.piece(name).door, turns)
+            dx, dz = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}[side]
+            for i in range(1, 30):
+                if self.zone(x + dx * i, z + dz * i) in (ROAD, WALK):
                     break
-        return best[1]
+                for j in (-1, 0, 1):
+                    px, pz = x + dx * i + dz * j, z + dz * i + dx * j
+                    if self.zone(px, pz) in (LOT, ALLEY):
+                        self.zones[pz + EXTENT][px + EXTENT] = PATH
+        self.sites.append((name, x, z, turns))
+
+    def erect(self, name, x, y, z, turns, guests=2):
+        """Build one building with its door at x, z and its ground floor above y."""
+        world = self.world
+        for bx, by, bz, block, nbt in self.turned_blocks(name, turns):
+            world.set(x + bx, y + by, z + bz, block)
+            if nbt:
+                world.entity(x + bx, y + by, z + bz, nbt)
+        piece = self.library.piece(name)
+        for (px, py, pz), (ax, ay, az), turned, nbt in piece.entities:
+            px, pz = hub_templates.turn_point(px, pz, turns)
+            ax, az = hub_templates.turn_cell(ax, az, turns)
+            world.spawn(x + px, y + py, z + pz, {
+                **hub_templates.turned_entity(nbt, turned + turns),
+                "TileX": Int(x + ax), "TileY": Int(y + ay), "TileZ": Int(z + az)})
+        spots = []
+        for px, py, pz, guard in piece.people:
+            px, pz = hub_templates.turn_cell(px, pz, turns)
+            spots.append((x + px + 0.5, y + py, z + pz + 0.5, "mca:guard" if guard else None))
+        theme, leaf = name.split("/")[0], name.split("/")[-1]
+        job = next((j for key, j in PROFESSIONS.items() if key in leaf.replace(theme, "")), "none")
+        for spot in self.rnd.sample(spots, min(guests, len(spots))):
+            self.residents.append((*spot[:3], spot[3] or job, LOOKS[theme]))
 
     # rock, thick in the middle and ragged at the rim
     def island(self):
@@ -486,9 +648,13 @@ class City:
                         start = None
 
     def ground(self):
-        table = {zone: [b(n) for n in names] for zone, names in SURFACE.items()}
-        world, water, bed = self.world, b("water[level=0]"), b("stone_bricks")
-        mosaic = [b("polished_andesite"), b("smooth_stone"), b("waxed_cut_copper"), b("polished_deepslate")]
+        streets = {t: [b(n) for n in names.split()] for t, names in STREETS.items()}
+        walks = {t: [b(n) for n in names.split()] * 2 for t, names in WALKS.items()}
+        grass = [b("grass_block[snowy=false]")] * 8
+        ledge = grass[:5] + [b("coarse_dirt"), b("stone"), b("andesite")]
+        alley = grass[:5] + [b("coarse_dirt"), b("moss_block"), b("rooted_dirt")]
+        world, water, bed = self.world, b("water[level=0]"), b("mossy_stone_bricks")
+        mosaic = [b("polished_tuff"), b("stone_bricks"), b("waxed_weathered_cut_copper"), b("create:cut_deepslate")]
         dirt = b("dirt")
         for z in range(-ISLAND, ISLAND + 1):
             row = self.zones[z + EXTENT]
@@ -497,6 +663,7 @@ class City:
                 zone = row[x + EXTENT]
                 if zone == VOID:
                     continue
+                roll = dice[x]
                 if zone == WATER:
                     world.column(x, z, GROUND - 4, GROUND - 3, bed)
                     world.column(x, z, GROUND - 3, GROUND, water)
@@ -511,213 +678,24 @@ class City:
                         block = mosaic[2]
                     elif r >= 69 or teeth <= r < teeth + 1.2:
                         block = mosaic[3]
+                    elif (x // 3 + z // 3) & 1:
+                        block = streets["clockwork_village"][roll & 7]
                     else:
-                        block = mosaic[(x // 3 + z // 3) & 1]
+                        block = mosaic[0]
+                elif zone in (ROAD, PATH, WALK):
+                    # districts fade into each other
+                    theme = self.theme(x + (roll >> 4) - 8, z + (roll >> 3 & 15) - 8)
+                    block = (walks if zone == WALK else streets)[theme][roll & 7]
+                elif zone == WALL:
+                    block = rampart(x, GROUND, z)
                 else:
-                    block = table[zone][dice[x] & 7]
-                    if zone in (LOT, PARK, LEDGE):
-                        world.set(x, GROUND - 1, z, dirt)
+                    block = (ledge if zone == LEDGE else alley if zone == ALLEY else grass)[roll & 7]
+                    world.set(x, GROUND - 1, z, dirt)
                 world.set(x, GROUND, z, block)
 
-    # buildings
     def buildings(self):
-        rnd = self.rnd
-        for x, z, w, d, kind, side in self.plots:
-            style = rnd.choice(STYLES[kind])
-            if kind == "crown":
-                self.tower(x, z, w, d, style, side)
-            elif kind == "market":
-                self.house(x, z, w, d, rnd.randint(3, 5), style, side, awning=True)
-            elif kind == "homes":
-                self.house(x, z, w, d, rnd.randint(2, 3), style, side, chimney=rnd.random() < 0.6)
-            elif rnd.random() < 0.2 and min(w, d) >= 11:
-                self.gasholder(x, z, min(w, d), side)
-            else:
-                self.factory(x, z, w, d, style, side)
-
-    def storey(self, x, z, w, d, y, height, style):
-        """Walls, windows, floor and lights. y is the floor; the ceiling is not included."""
-        wall, pillar, band, floor, _, _ = style
-        fill = self.world.fill
-        x1, z1 = x + w, z + d
-        fill(x, y, z, x1, y + 1, z1, band)
-        fill(x + 1, y, z + 1, x1 - 1, y + 1, z1 - 1, floor)
-        top = y + height
-        fill(x, y + 1, z, x1, top, z + 1, wall)
-        fill(x, y + 1, z1 - 1, x1, top, z1, wall)
-        fill(x, y + 1, z, x + 1, top, z1, wall)
-        fill(x1 - 1, y + 1, z, x1, top, z1, wall)
-        for length, along_x in ((w, True), (d, False)):
-            bays = max(1, round((length - 1) / 4))
-            marks = [round(i * (length - 1) / bays) for i in range(bays + 1)]
-            for i, m in enumerate(marks):
-                for far in (0, 1):
-                    if along_x:
-                        zz = z1 - 1 if far else z
-                        fill(x + m, y + 1, zz, x + m + 1, top, zz + 1, pillar)
-                        if i:
-                            fill(x + marks[i - 1] + 2, y + 2, zz, x + m - 1, top - 1, zz + 1, GLASS)
-                    else:
-                        xx = x1 - 1 if far else x
-                        fill(xx, y + 1, z + m, xx + 1, top, z + m + 1, pillar)
-                        if i:
-                            fill(xx, y + 2, z + marks[i - 1] + 2, xx + 1, top - 1, z + m - 1, GLASS)
-        # A ladder up a central post; lanterns under the ceiling
-        cx, cz = x + w // 2, z + d // 2
-        self.world.column(cx, cz, y, top, pillar)
-        self.world.column(cx, cz + 1, y if y > GROUND else y + 1, top, LADDER)
-        for lx in {x + 2, x1 - 3}:
-            for lz in {z + 2, z1 - 3}:
-                self.world.set(lx, top - 1, lz, HANGING)
-
-    def door(self, x, z, w, d, side, style):
-        cx, cz = x + w // 2, z + d // 2
-        px, pz = {"north": (cx, z), "south": (cx, z + d - 1), "west": (x, cz), "east": (x + w - 1, cz)}[side]
-        facing = {"north": "south", "south": "north", "west": "east", "east": "west"}[side]
-        along = (1, 0) if side in ("north", "south") else (0, 1)
-        for off in (-1, 0, 1):
-            self.world.column(px + along[0] * off, pz + along[1] * off, GROUND + 1, GROUND + 4, style[1])
-        for half in ("lower", "upper"):
-            self.world.set(px, GROUND + 1 + (half == "upper"), pz, b(
-                f"{style[5]}_door[facing={facing},half={half},hinge=left,open=false,powered=false]"))
-        return px, pz
-
-    def gable(self, x, z, w, d, y, roof, wall):
-        """Pitched roof above a ceiling at y, ridge along the longer side."""
-        fill = self.world.fill
-        x1, z1 = x + w, z + d
-        if w <= d:
-            for i in range(-1, (w + 1) // 2):
-                lo, hi, h = x + i, x1 - 1 - i, y + 1 + i
-                if i >= 0:
-                    for zz in (z, z1 - 1):
-                        fill(lo + 1, h, zz, hi, h + 1, zz + 1, wall)
-                if lo == hi:
-                    fill(lo, h, z - 1, lo + 1, h + 1, z1 + 1, roof.full)
-                else:
-                    fill(lo, h, z - 1, lo + 1, h + 1, z1 + 1, roof.west)
-                    fill(hi, h, z - 1, hi + 1, h + 1, z1 + 1, roof.east)
-        else:
-            for i in range(-1, (d + 1) // 2):
-                lo, hi, h = z + i, z1 - 1 - i, y + 1 + i
-                if i >= 0:
-                    for xx in (x, x1 - 1):
-                        fill(xx, h, lo + 1, xx + 1, h + 1, hi, wall)
-                if lo == hi:
-                    fill(x - 1, h, lo, x1 + 1, h + 1, lo + 1, roof.full)
-                else:
-                    fill(x - 1, h, lo, x1 + 1, h + 1, lo + 1, roof.north)
-                    fill(x - 1, h, hi, x1 + 1, h + 1, hi + 1, roof.south)
-
-    def hip(self, x, z, w, d, y, roof):
-        fill, put = self.world.fill, self.world.set
-        for i in range((min(w, d) + 1) // 2):
-            x0, x1, z0, z1, h = x + i, x + w - 1 - i, z + i, z + d - 1 - i, y + 1 + i
-            if x0 >= x1 or z0 >= z1:
-                fill(x0, h, z0, x1 + 1, h + 1, z1 + 1, roof.full)
-                break
-            fill(x0, h, z0, x1 + 1, h + 1, z0 + 1, roof.north)
-            fill(x0, h, z1, x1 + 1, h + 1, z1 + 1, roof.south)
-            fill(x0, h, z0, x0 + 1, h + 1, z1 + 1, roof.west)
-            fill(x1, h, z0, x1 + 1, h + 1, z1 + 1, roof.east)
-            put(x0, h, z0, roof.nw)
-            put(x1, h, z0, roof.ne)
-            put(x0, h, z1, roof.sw)
-            put(x1, h, z1, roof.se)
-        return y + 1 + (min(w, d) - 1) // 2
-
-    def house(self, x, z, w, d, floors, style, side, awning=False, chimney=False):
-        rnd, y = self.rnd, GROUND
-        for i in range(floors):
-            height = 5 if i == 0 else 4
-            self.storey(x, z, w, d, y, height, style)
-            y += height
-        self.world.fill(x, y, z, x + w, y + 1, z + d, style[2])
-        roof = rnd.choice(style[4])
-        if rnd.random() < 0.7:
-            self.gable(x, z, w, d, y, roof, style[0])
-        else:
-            self.hip(x, z, w, d, y, roof)
-        if chimney:
-            cx, cz = x + 1, z + 1
-            self.world.column(cx, cz, y + 1, y + 2 + min(w, d) // 2, b("bricks"))
-        px, pz = self.door(x, z, w, d, side, style)
-        if awning:
-            cloth = rnd.sample(AWNINGS, 2)
-            dx, dz = {"north": (0, -1), "south": (0, 1), "west": (-1, 0), "east": (1, 0)}[side]
-            along = w if dx == 0 else d
-            for i in range(1, along - 1):
-                ax, az = (x + i, pz + dz) if dx == 0 else (px + dx, z + i)
-                if self.zone(ax, az) != ROAD:
-                    self.world.set(ax, GROUND + 4, az, cloth[i // 2 % 2])
-
-    def tower(self, x, z, w, d, style, side):
-        rnd, y = self.rnd, GROUND
-        floors = rnd.randint(8, 16)
-        door = (x, z, w, d)
-        while floors > 0 and min(w, d) >= 7:
-            tier = max(3, floors // 2) if min(w, d) >= 11 else floors
-            for _ in range(min(tier, floors)):
-                height = 6 if y == GROUND else 4
-                self.storey(x, z, w, d, y, height, style)
-                y += height
-            floors -= tier
-            # terrace with a parapet, lit at the corners
-            self.world.fill(x, y, z, x + w, y + 1, z + d, style[2])
-            for x0, z0, x1, z1 in ((x, z, x + w, z + 1), (x, z + d - 1, x + w, z + d),
-                                   (x, z, x + 1, z + d), (x + w - 1, z, x + w, z + d)):
-                self.world.fill(x0, y + 1, z0, x1, y + 2, z1, style[1])
-            for cx in (x, x + w - 1):
-                for cz in (z, z + d - 1):
-                    self.world.set(cx, y + 2, cz, LANTERN)
-            if floors > 0 and min(w, d) - 4 >= 7:
-                x, z, w, d = x + 2, z + 2, w - 4, d - 4
-            else:
-                break
-        x, z, w, d = x + 1, z + 1, w - 2, d - 2
-        roof = rnd.choice(style[4])
-        top = self.hip(x, z, w, d, y, roof)
-        cx, cz = x + w // 2, z + d // 2
-        self.world.column(cx, cz, top, top + 4, roof.full)
-        self.world.set(cx, top + 4, cz, ROD)
-        self.door(*door, side, style)
-
-    def factory(self, x, z, w, d, style, side):
-        rnd, height = self.rnd, self.rnd.randint(7, 10)
-        self.storey(x, z, w, d, GROUND, height, style)
-        self.world.fill(x, GROUND + height, z, x + w, GROUND + height + 1, z + d, style[2])
-        self.gable(x, z, w, d, GROUND + height, rnd.choice(style[4]), style[0])
-        # machinery
-        for _ in range(w * d // 40):
-            mx, mz = rnd.randint(x + 2, x + w - 4), rnd.randint(z + 2, z + d - 4)
-            if abs(mx - x - w // 2) > 3 and abs(mz - z - d // 2) > 3:
-                self.world.fill(mx, GROUND + 1, mz, mx + 2, GROUND + rnd.randint(2, 4), mz + 2,
-                                rnd.choice((ANDESITE, COPPER, BRASS, IRON)))
-        if min(w, d) >= 10:
-            top = GROUND + height + min(w, d) // 2 + rnd.randint(8, 18)
-            brick = b("bricks")
-            self.world.fill(x + 1, GROUND + 1, z + 1, x + 4, top, z + 4, brick)
-            self.world.fill(x + 1, top - 3, z + 1, x + 4, top - 2, z + 4, b("polished_deepslate"))
-            self.world.set(x + 2, top, z + 2, SMOKE)
-            self.world.entity(x + 2, top, z + 2, "campfire", Items=[])
-        self.door(x, z, w, d, side, style)
-
-    def gasholder(self, x, z, size, side):
-        """A round copper gas tank in an iron frame."""
-        half = (size - 1) / 2
-        height = self.rnd.randint(10, 16)
-        skin = [b("waxed_cut_copper"), b("waxed_exposed_cut_copper"), IRON]
-        for i in range(size):
-            for j in range(size):
-                r = math.hypot(i - half, j - half)
-                if r <= half - 0.5:
-                    top = height + int(3 * (1 - (r / half) ** 2))
-                    for y in range(1, top):
-                        self.world.set(x + i, GROUND + y, z + j, skin[2] if y % 5 == 0 else skin[y // 5 % 2])
-        for i in (0, size - 1):
-            for j in (0, size - 1):
-                self.world.column(x + i, z + j, GROUND + 1, GROUND + height + 3, b("create:metal_girder"))
-                self.world.set(x + i, GROUND + height + 3, z + j, LANTERN)
+        for name, x, z, turns in self.sites:
+            self.erect(name, x, GROUND, z, turns, 1 if "market" in name.split("/")[1] else 3)
 
     # planting
     def tree(self, x, z, large=False):
@@ -740,10 +718,10 @@ class City:
             row = self.zones[z + EXTENT]
             for x in range(-ISLAND, ISLAND + 1):
                 zone = row[x + EXTENT]
-                if zone not in (LOT, PARK, LEDGE):
+                if zone not in (LOT, PARK, LEDGE, ALLEY):
                     continue
                 roll = rnd.random()
-                if roll < (0.012 if zone == PARK else 0.02 if zone == LOT else 0.004):
+                if roll < (0.012 if zone == PARK else 0.03 if zone == LOT else 0.004):
                     clear = all(self.zone(x + i, z + j) == zone for i in (-1, 0, 1) for j in (-1, 0, 1))
                     if clear and all(abs(x - tx) + abs(z - tz) > 5 for tx, tz in trees[-60:]):
                         trees.append((x, z))
@@ -753,9 +731,18 @@ class City:
             self.tree(x, z, self.zone(x, z) == PARK and rnd.random() < 0.5)
 
     def lamp(self, x, z):
-        if self.zone(x, z) in (WALK, SQUARE, LEDGE) and self.world.get(x, GROUND + 1, z) == AIR:
-            self.world.column(x, z, GROUND + 1, GROUND + 5, POST)
-            self.world.set(x, GROUND + 5, z, LANTERN)
+        """A post with two hanging lanterns."""
+        world = self.world
+        if self.zone(x, z) not in (WALK, SQUARE, LEDGE):
+            return
+        if any(world.get(x + i, y, z) != AIR for i in (-1, 0, 1) for y in range(GROUND + 1, GROUND + 6)):
+            return
+        world.set(x, GROUND + 1, z, b("mud_bricks"))
+        world.column(x, z, GROUND + 2, GROUND + 5, POST)
+        world.set(x, GROUND + 5, z, b("spruce_fence[east=true,west=true]"))
+        for i, side in ((-1, "east"), (1, "west")):
+            world.set(x + i, GROUND + 5, z, b(f"spruce_fence[{side}=true]"))
+            world.set(x + i, GROUND + 4, z, HANGING)
 
     def lamps(self):
         for gate in range(self.gates):
@@ -773,33 +760,48 @@ class City:
     def spire(self):
         """The clock tower the city is built around. Its ladder leads to a viewing deck."""
         world = self.world
-        quartz, trim, glass = b("smooth_quartz"), b("waxed_cut_copper"), GLASS
         tiers = [(GROUND, 128, 20), (128, 156, 15), (156, 190, 10), (190, 212, 6)]
-        for bottom, top, radius in tiers:
-            for x in range(-radius - 1, radius + 2):
-                for z in range(-radius - 1, radius + 2):
+        for level, (bottom, top, radius) in enumerate(tiers):
+            wall = (rampart, MASONRY, DAUB, DAUB)[level]
+            for x in range(-radius - 3, radius + 4):
+                for z in range(-radius - 3, radius + 4):
                     r = math.hypot(x, z)
-                    if r > radius + 1:
+                    if r > radius + 2.5:
                         continue
-                    world.set(x, bottom, z, trim if r > radius - 2 else b("polished_deepslate"))
-                    world.set(x, top, z, trim if r > radius - 2 else b("polished_deepslate"))
-                    if r > radius:  # parapet of the terrace
-                        world.set(x, top + 1, z, BRASS)
+                    step = int((math.atan2(x, -z) / (2 * math.pi) + 1 / 96) * 48) % 3
+                    if r <= radius + 1:
+                        world.set(x, bottom, z, BEAM if r > radius - 2 else DECKING(x, bottom, z))
+                    # the terrace overhangs, on brackets
+                    world.set(x, top, z, BEAM if r > radius - 2 else DECKING(x, top, z))
+                    if r > radius + 1.5:
+                        world.set(x, top + 1, z, b("stripped_spruce_log[axis=y]") if step == 0 else b("spruce_trapdoor[half=bottom]"))
+                        if step == 0 and (x + z) % 2:
+                            world.set(x, top + 2, z, LANTERN)
+                    elif radius < r <= radius + 1:
+                        if step == 0:  # ribs stand out from the wall
+                            world.column(x, z, bottom + 1, top, TIMBER if level else b("stone_bricks"))
+                        else:
+                            world.set(x, top - 1, z, BEAM)
                     if radius - 1.6 < r <= radius:
-                        rib = int((math.atan2(x, -z) / (2 * math.pi) + 1 / 96) * 48) % 3 == 0
                         for y in range(bottom + 1, top):
-                            band = (y - bottom) % 7 == 0
-                            world.set(x, y, z, BRASS if rib else trim if band else quartz if (y - bottom) % 7 in (1, 6) else glass)
-        for y in range(212, 250):  # copper cone
-            radius = 7.5 * (1 - (y - 212) / 38)
-            for x in range(-8, 9):
-                for z in range(-8, 9):
+                            band = (y - bottom) % 7
+                            if band == 0:
+                                block = BEAM
+                            elif step == 1 and band in (2, 3, 4):
+                                block = GLASS
+                            else:
+                                block = wall(x, y, z)
+                            world.set(x, y, z, block)
+        for y in range(212, 250):  # copper cone, flared at the eaves
+            radius = 7.5 * (1 - (y - 212) / 38) + max(0, 2 - (y - 212) * 0.7)
+            for x in range(-10, 11):
+                for z in range(-10, 11):
                     if math.hypot(x, z) <= radius:
-                        world.set(x, y, z, VERDIGRIS.full)
+                        world.set(x, y, z, COPPER(x, y, z))
         world.set(0, 250, 0, ROD)
         # four portals at the foot
         for i in range(-3, 4):
-            for j in range(13, 22):
+            for j in range(13, 24):
                 for y in range(GROUND + 1, GROUND + 10 - abs(i) // 2):
                     for x, z in ((i, j), (i, -j), (j, i), (-j, i)):
                         world.set(x, y, z, AIR)
@@ -811,7 +813,7 @@ class City:
                     continue
                 hand = (i == 0 and 0 <= j <= 5) or (j == 0 and 0 <= i <= 3)
                 block = BRASS if r > 6 else b("black_concrete") if hand else WARM
-                for x, z in ((-i, -16), (i, 16), (16, -i), (-16, i)):
+                for x, z in ((-i, -17), (i, 17), (17, -i), (-17, i)):
                     world.set(x, 142 + j, z, block)
         # ladder to the deck, and light inside
         for y in range(GROUND + 1, 157):
@@ -827,6 +829,10 @@ class City:
                 for x, z in ((i, 0), (-i, 0), (0, i), (0, -i)):
                     world.set(x, y, z, AIR)
 
+    def avenue_distance(self, x, z):
+        a = round(math.atan2(x, -z) / self.step) * self.step
+        return abs(x * math.cos(a) + z * math.sin(a))
+
     def plaza(self):
         world, n = self.world, self.gates
         for gate in range(n):
@@ -836,16 +842,19 @@ class City:
             world.set(x, GROUND + 1, z, BRASS)
             # rotation 0 reads from the south; turn it to face the spire
             world.sign(x, GROUND + 2, z, round((a * 180 / math.pi) / 22.5), ["", f"Gate {gate + 1}", "straight on"])
-            # market stall between two avenues
-            sx, sz = self.at(a + self.step / 2, 60)
-            cloth = self.rnd.choice(AWNINGS)
-            for i in (-2, 2):
-                for j in (-2, 2):
-                    world.column(sx + i, sz + j, GROUND + 1, GROUND + 4, POST)
-            for i in range(-2, 3):
-                world.fill(sx + i, GROUND + 4, sz - 2, sx + i + 1, GROUND + 5, sz + 3, cloth if i % 2 == 0 else AWNINGS[4])
-            world.fill(sx - 1, GROUND + 1, sz - 1, sx + 2, GROUND + 2, sz, b("spruce_planks"))
-            world.set(sx, GROUND + 3, sz, HANGING)
+        # market stalls around the square, facing the spire
+        stalls = [self.full_name("mediterranean_village", n) for n in expand(STALLS["mediterranean_village"])]
+        for i in range(n):
+            a = (i + 0.5) * self.step
+            x, z = self.at(a, 54)
+            side = hub_templates.COMPASS.index(self.library.piece(stalls[i % 8]).door)
+            turns = (round(a / (math.pi / 2)) + 2 - side) % 4
+            x0, z0, x1, z1 = self.box(stalls[i % 8], turns)
+            box = [(x + xx, z + zz) for xx in range(x0 - 1, x1 + 1) for zz in range(z0 - 1, z1 + 1)]
+            clear = all(self.zone(*p) == SQUARE and world.get(p[0], GROUND + 1, p[1]) == AIR for p in box)
+            # keep the avenues and the arrival point open
+            if clear and all(self.avenue_distance(*p) > 5 and abs(p[0]) > 5 for p in box):
+                self.erect(stalls[i % 8], x, GROUND, z, turns, 1)
         for i in range(16):
             self.lamp(*self.at(math.pi * (2 * i + 1) / 16, 52))
         # the centre is where players arrive
@@ -855,51 +864,76 @@ class City:
 
     # edge of the city
     def wall(self):
-        world, brick, dark = self.world, b("stone_bricks"), b("polished_deepslate")
+        world, dark = self.world, b("polished_deepslate")
         top = GROUND + 16
         for z in range(-WALL_OUT, WALL_OUT + 1):
             for x in range(-WALL_OUT, WALL_OUT + 1):
                 if self.zone(x, z) != WALL:
                     continue
                 r = math.hypot(x, z)
-                world.column(x, z, GROUND + 1, top, brick)
-                world.set(x, top, z, dark)
+                turn = int((math.atan2(x, -z) + math.pi) * WALL_OUT / 2)
+                for y in range(GROUND + 1, top):
+                    world.set(x, y, z, rampart(x, y, z))
+                world.set(x, top, z, DECKING(x, top, z))
                 if r >= WALL_OUT - 1.5:
-                    tooth = int((math.atan2(x, -z) + math.pi) * WALL_OUT / 2) & 1
-                    world.column(x, z, top + 1, top + 2 + tooth, brick)
+                    world.column(x, z, top + 1, top + 2 + (turn & 1), MASONRY(x, top, z))
                 elif r < WALL_IN + 1:
-                    world.set(x, top + 1, z, b("stone_brick_slab[type=bottom,waterlogged=false]"))
+                    world.set(x, top + 1, z, POST)
+        # buttresses outside, half-timbered bays inside
+        for z in range(-WALL_OUT - 3, WALL_OUT + 4):
+            for x in range(-WALL_OUT - 3, WALL_OUT + 4):
+                r2 = x * x + z * z
+                if not (WALL_OUT ** 2 < r2 <= (WALL_OUT + 2.5) ** 2 or (WALL_IN - 1) ** 2 <= r2 < WALL_IN ** 2):
+                    continue
+                turn = int((math.atan2(x, -z) + math.pi) * WALL_OUT / 2) % 6
+                if r2 > WALL_OUT ** 2:
+                    if turn == 0:
+                        height = 12 if r2 <= (WALL_OUT + 1.3) ** 2 else 8
+                        for y in range(GROUND + 1, GROUND + height):
+                            world.set(x, y, z, rampart(x, y, z))
+                elif self.zone(x, z) != ROAD:
+                    for y in range(top - 5, top + 1):
+                        world.set(x, y, z, BEAM if y in (top - 5, top) else TIMBER if turn == 0 else DAUB(x, y, z))
         # towers between the gates, with a ladder to the battlements
         for i in range(self.gates * 2):
             a = (i + 0.5) * self.step / 2
             mx, mz = self.at(a, 438)
-            for x, z, u, v in self.frame(a, 438, 9):
+            for x, z, u, v in self.frame(a, 438, 12):
                 r = math.hypot(x - mx, z - mz)
+                if r > 10.5:
+                    continue
+                # a timber storey and a pointed roof on top of the stone
+                for y in range(top + 8, top + 14):
+                    if 8.5 < r <= 9.5:
+                        post = int((math.atan2(x - mx, z - mz) + math.pi) * 4) % 3 == 0
+                        world.set(x, y, z, BEAM if y in (top + 8, top + 13) else TIMBER if post
+                                  else GLASS if y in (top + 10, top + 11) else DAUB(x, y, z))
+                for y in range(top + 14, top + 31):
+                    if r <= 10.5 * (1 - (y - top - 14) / 17):
+                        world.set(x, y, z, COPPER(x, y, z) if i % 2 else SHINGLE(x, y, z))
                 if r > 8.5:
                     continue
                 world.set(x, GROUND, z, dark)
                 if r > 6.8:
-                    world.column(x, z, GROUND + 1, top + 13, brick)
-                    world.set(x, top + 13, z, dark)
-                    world.column(x, z, top + 14, top + 15 + ((x + z) & 1), brick)
+                    for y in range(GROUND + 1, top + 9):
+                        world.set(x, y, z, rampart(x, y, z))
                 else:
-                    world.column(x, z, GROUND + 1, top + 12, AIR)
-                    world.set(x, top, z, dark)
-                    world.set(x, top + 12, z, dark)
+                    world.column(x, z, GROUND + 1, top + 13, AIR)
+                    world.set(x, top, z, DECKING(x, top, z))
+                if r <= 8.5:
+                    world.set(x, top + 8, z, DECKING(x, 0, z))
                 if (abs(v) <= 1.5 and u < 438 and r > 6) or (abs(u - 438) <= 1.5 and r > 6):
                     low = GROUND if abs(v) <= 1.5 else top
                     world.column(x, z, low + 1, low + 4, AIR)
-            world.column(mx, mz, GROUND + 1, top + 12, dark)
-            world.column(mx, mz + 1, GROUND + 1, top + 1, LADDER)
-            for y in (GROUND + 15, top + 11):
+            world.column(mx, mz, GROUND + 1, top + 14, TIMBER)
+            world.column(mx, mz + 1, GROUND + 1, top + 9, LADDER)
+            for y in (GROUND + 15, top + 7, top + 13):
                 world.set(mx + 3, y, mz, HANGING)
                 world.set(mx - 3, y, mz, HANGING)
 
     def gatehouses(self):
         world = self.world
-        brick, dark, plank = b("stone_bricks"), b("polished_deepslate"), b("spruce_planks")
         edge = b("dark_oak_slab[type=bottom,waterlogged=false]")
-        beam, gold = b("stripped_dark_oak_log[axis=y]"), b("waxed_cut_copper")
         front, back = 427, 449
         for gate in range(self.gates):
             a = gate * self.step
@@ -911,13 +945,21 @@ class City:
                 roof = GROUND + 30
                 arch = GROUND + 11 - int(max(0, abs(v) - 2) * 0.9) if abs(v) <= 5.5 else GROUND
                 shell = u < front + 1 or u >= back - 1 or abs(v) > 12.5
-                world.set(x, GROUND, z, b("polished_andesite"))
+                face = u < front + 1 or u >= back - 1
+                world.set(x, GROUND, z, MASONRY(x, 0, z))
                 world.column(x, z, GROUND + 1, arch + 1, AIR)
-                world.column(x, z, arch + 1, roof, BRASS if 12.5 < abs(v) and shell and (u < front + 1 or u >= back - 1) else brick)
-                world.set(x, roof, z, dark)
-                if shell:
-                    world.set(x, GROUND + 15, z, gold)
-                    world.column(x, z, roof + 1, roof + 2 + ((x + z) & 1), brick)
+                for y in range(arch + 1, roof):
+                    if shell and (abs(v) > 12.5 and face or y in (GROUND + 15, roof - 1)):
+                        block = BEAM if y in (GROUND + 15, roof - 1) else TIMBER if y > GROUND + 15 else b("stone_bricks")
+                    elif y <= GROUND + 15:
+                        block = rampart(x, y, z)
+                    else:  # a timber-framed hall above the arch
+                        block = TIMBER if shell and not face and int(u - front) % 5 == 0 else DAUB(x, y, z)
+                    world.set(x, y, z, block)
+                # gabled copper roof, its ridge above the road
+                height = int((13.5 - abs(v)) * 0.95)
+                for y in range(roof, roof + height + 2):
+                    world.set(x, y, z, COPPER(x, y, z) if y >= roof + height else DAUB(x, y, z) if face else BEAM)
                 if u < front + 1 or u >= back - 1:
                     # the gate's number, two blocks to a pixel, readable from both sides
                     across = v if u < front + 1 else -v
@@ -935,69 +977,88 @@ class City:
             for x, z, u, v in self.frame(a, 490, 48):
                 if not (back <= u <= PIER_END and abs(v) <= 5.5):
                     continue
-                world.set(x, GROUND, z, plank)
+                world.set(x, GROUND, z, DECKING(x, GROUND, z))
                 if abs(v) > 4.5:
                     world.set(x, GROUND + 1, z, edge)
                 if abs(v) <= 1.5:
-                    world.column(x, z, GROUND - 2 - max(0, int((485 - u) / 2)), GROUND, beam)
+                    world.column(x, z, GROUND - 2 - max(0, int((485 - u) / 2)), GROUND, TIMBER)
             for u in range(back + 5, PIER_END, 13):
                 for v in (-4, 4):
                     x, z = self.at(a, u, v)
-                    world.set(x, GROUND, z, plank)
+                    world.set(x, GROUND, z, BEAM)
                     world.column(x, z, GROUND + 1, GROUND + 4, POST)
                     world.set(x, GROUND + 4, z, LANTERN)
 
-    def airship(self, angle, radius, v0, deck, length, girth, colours):
-        """An airship pointing away from the city, its deck at the given height."""
-        world = self.world
-        u0 = radius
-        centre = deck + 9 + girth
-        hull, rim = b("spruce_planks"), b("stripped_dark_oak_log[axis=y]")
-        for x, z, u, v in self.frame(angle, radius, length + math.ceil(abs(v0)) + 4):
-            u, v = u - u0, v - v0
-            inside = 1 - (u / length) ** 2 - (v / girth) ** 2
-            if inside > 0:
-                h = int(girth * math.sqrt(inside))
-                cloth = colours[int(u + length) // 7 % len(colours)]
-                world.column(x, z, centre - h, centre + h + 1, cloth)
-            # tail fins
-            if -length - 3 <= u <= -length * 0.7:
-                if abs(v) <= 0.8:
-                    world.column(x, z, centre - girth, centre + girth + 1, colours[0])
-                elif abs(v) <= girth:
-                    world.set(x, centre, z, colours[0])
-            # hull, pointed at the bow
-            reach = length * 0.55
-            if abs(u) <= reach:
-                beam = 4.2 * (1 - max(0, u / reach) ** 3)
-                if abs(v) <= beam:
-                    depth = int(4 * (1 - (abs(v) / 5) ** 2) * (1 - (u / reach) ** 4))
-                    world.column(x, z, deck - depth, deck + 1, hull)
-                    if abs(v) > beam - 1 and not (abs(u) < 2):
-                        world.set(x, deck + 1, z, rim)
-                    if -reach + 3 < u < -2 and abs(v) <= 2.6:  # cabin
-                        edge = abs(v) > 1.6 or u < -reach + 4 or u > -3
-                        if edge:
-                            world.column(x, z, deck + 1, deck + 4, GLASS)
-                        world.set(x, deck + 4, z, rim)
-        for u in (-length * 0.3, length * 0.3):
-            for v in (-2, 2):
-                x, z = self.at(angle, u0 + u, v0 + v)
-                y = centre
-                while y > deck and world.get(x, y, z) != AIR:
-                    y -= 1
-                world.column(x, z, deck + 2, y + 1, CHAIN)
-        x, z = self.at(angle, u0 + length * 0.3, v0)
-        world.set(x, deck + 1, z, LANTERN)
-
     def skyships(self):
-        wool = lambda *names: [b(n + "_wool") for n in names]
-        liveries = [wool("red", "white"), wool("blue", "white"), wool("green", "yellow"),
-                    wool("orange", "white"), wool("cyan", "light_gray"), wool("black", "orange")]
+        """The ships of the airship village: one moored at every pier, four above the city."""
+        world = self.world
+        names = [f"airship_village/ship/airship_village_{n}" for n in SHIPS]
         for gate in range(self.gates):
-            self.airship(gate * self.step, 496, 10.5 if gate % 2 else -10.5, GROUND, 24, 8, liveries[gate % 6])
-        for i in range(4):
-            self.airship(math.pi * (i / 2 + 0.25), 190 + 45 * (i % 2), 0, 190 + 9 * i, 42, 13, liveries[(i * 2 + 1) % 6])
+            a, name = gate * self.step, names[gate % len(names)]
+            door = hub_templates.COMPASS.index(self.library.piece(name).door)
+            towards_pier = round((a - math.pi / 2) / (math.pi / 2)) % 4
+            turns = (towards_pier - door) % 4
+            dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[towards_pier]
+            # the outline of the ship is enough to test a berth
+            rows = {}
+            for x, _, z, block, _ in self.turned_blocks(name, turns):
+                if block != AIR:
+                    low, high = rows.get(z, (x, x))
+                    rows[z] = min(low, x), max(high, x)
+            outline = [(x, z) for z, pair in rows.items() for x in pair]
+            best = None
+            for u in (486, 478, 494, 470, 502, 462, 510):
+                for v in range(8, 90, 2):
+                    x, z = self.at(a, u, v)
+                    radii = [math.hypot(x + i, z + j) for i, j in outline]
+                    if min(radii) < ISLAND + 3 or min(self.avenue_distance(x + i, z + j) for i, j in outline) < 7:
+                        continue
+                    cost = v + 3 * max(0, max(radii) - LIMIT + 1)
+                    if best is None or cost < best[0]:
+                        best = cost, x, z
+                    break
+            if best is None:
+                continue
+            _, x, z = best
+            # the door is one block above the gangway, which continues the pier
+            self.erect(name, x, GROUND - 1, z, turns, 3)
+            for i in range(1, 60):
+                gx, gz = x + dx * i, z + dz * i
+                if self.avenue_distance(gx, gz) < 5:
+                    break
+                for j in (-1, 0, 1):
+                    world.set(gx + dz * j, GROUND, gz + dx * j, DECKING(gx, GROUND, gz + j))
+        for i, name in enumerate(("cargo", "library", "mason", "cleric")):
+            name = f"airship_village/ship/airship_village_{name}"
+            turns = (i + 1) % 4
+            x0, z0, x1, z1 = self.box(name, turns)
+            x, z = self.at(math.pi * (i / 2 + 0.25), 205 + 45 * (i % 2))
+            keel = min(block[1] for block in self.library.piece(name).blocks)
+            self.erect(name, x - (x0 + x1) // 2, 180 + 9 * i - keel, z - (z0 + z1) // 2, turns, 0)
+
+    def people(self):
+        """Villagers, marked the way MCA Reborn marks the ones it will turn into people."""
+        rnd = self.rnd
+        homes = [p for p in self.residents if p[3] != "mca:guard"]
+        guards = [p for p in self.residents if p[3] == "mca:guard"]
+        chosen = rnd.sample(homes, min(len(homes), RESIDENTS - 40)) + rnd.sample(guards, min(len(guards), 40))
+        for gate in range(self.gates):  # a guard on either side of every gate
+            for v in (-4, 4):
+                x, z = self.at(gate * self.step, 424, v)
+                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "mca:guard", "plains"))
+        for i in range(16):  # and visitors on the square
+            x, z = self.at(2 * math.pi * (i + rnd.random()) / 16, rnd.randint(31, 46))
+            if self.world.get(x, GROUND + 1, z) == AIR:
+                chosen.append((x + 0.5, GROUND + 1, z + 0.5, "none", rnd.choice(sorted(set(LOOKS.values())))))
+        for x, y, z, job, look in chosen:
+            self.world.spawn(x, y, z, {
+                "id": "minecraft:villager", "Rotation": [Float(rnd.randrange(360)), Float(0)],
+                "VillagerData": {"type": "minecraft:" + look, "level": Int(2),
+                                 "profession": job if ":" in job else "minecraft:" + job},
+                "Xp": Int(10),  # or they lose a job they have no workstation for
+                "PersistenceRequired": Byte(1), "Invulnerable": Byte(1),
+                "mca:conversion": {"reason": "STRUCTURE", "explicit": Byte(1)}})
+        self.population = len(chosen)
 
 
 # --- entry point ------------------------------------------------------------
@@ -1005,7 +1066,7 @@ class City:
 def set_aside(world):
     """Move a world that is not a city out of the way, but leave the pack's datapacks."""
     old = [n for n in os.listdir(world) if n != "datapacks"] if os.path.isdir(world) else []
-    old = [n for n in old if n != "region.part"]
+    old = [n for n in old if n != "city.part"]
     if old:
         backup = f"{world}.before-city-{time.strftime('%Y%m%d-%H%M%S')}"
         os.makedirs(backup)
@@ -1019,6 +1080,7 @@ def main():
     parser.add_argument("--world", required=True, help="world folder, e.g. /data/world")
     parser.add_argument("--shards", type=int, default=12, help="number of overworld shards")
     parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--jar", help="the Integrated Villages jar; downloaded if not given")
     args = parser.parse_args()
     if not 1 <= args.shards <= 24:
         parser.error("--shards must be between 1 and 24: the avenues would overlap")
@@ -1028,22 +1090,21 @@ def main():
         print("the city exists already")
         return
     started = time.time()
-    city = City(args.shards, args.seed)
+    city = City(args.shards, args.seed, hub_templates.Library(hub_templates.fetch_jar(args.jar)))
     print(f"building a city with {city.gates} gates for {args.shards} overworld shards")
     world = city.build()
     set_aside(args.world)
-    part = os.path.join(args.world, "region.part")
-    if os.path.isdir(part):
-        for name in os.listdir(part):
-            os.remove(os.path.join(part, name))
-        os.rmdir(part)
-    write_regions(world, part)
-    os.rename(part, os.path.join(args.world, "region"))
+    part = os.path.join(args.world, "city.part")
+    shutil.rmtree(part, ignore_errors=True)
+    write_world(world, part)
+    for name in ("entities", "region"):
+        os.rename(os.path.join(part, name), os.path.join(args.world, name))
+    os.rmdir(part)
     with open(marker + ".part", "w") as f:
         json.dump({"gates": city.gates, "limit": LIMIT, "fallY": FALL_Y, "warn": WALL_IN,
                    "spawn": [0.5, GROUND + 1, 49.5]}, f)
     os.rename(marker + ".part", marker)
-    print(f"done in {time.time() - started:.0f}s: {len(city.plots)} buildings, "
+    print(f"done in {time.time() - started:.0f}s: {len(city.sites)} buildings, {city.population} residents, "
           f"{len(world.chunks)} chunks, {len(STATES)} block states")
 
 

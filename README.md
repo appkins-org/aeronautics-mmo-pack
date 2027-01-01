@@ -24,7 +24,7 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 2. Put `aeronautics-mmo-installer.desktop` on the desktop and double-click it. If the
    system asks, allow it to run. If the browser added `.download` to the name, remove that.
 3. Sign in with the Microsoft account that owns Minecraft when Prism Launcher asks.
-4. Start the game from Steam. The first start asks for one restart, for the trees.
+4. Start the game from Steam.
 
 The installer needs no root. It installs Prism Launcher from Flathub for your user, Java
 and the mods, lists `mc.appkins.io` under Multiplayer, and adds the game to Steam. Every
@@ -76,6 +76,7 @@ Every screen uses the wood, brass and paper of Create's stock keeper. Packs, bot
 
 - **Switching it on:** automatic on a new install (`config/resourcepackoverrides.json`).
   Existing players open Options > Resource Packs and hold T to restore the defaults.
+- **Loading screen:** Dark Loading Screen, coloured by `config/dark_loading_screen.json`.
 - **Changing it:** edit `scripts/ui-pack/build.py`, run it (needs Pillow and numpy), then
   `packwiz refresh`. Run it again after updating a mod it covers; it stops if textures moved.
 - **Updating a linked pack:** its file name is also in `config/resourcepackoverrides.json`.
@@ -95,6 +96,7 @@ Every screen uses the wood, brass and paper of Create's stock keeper. Packs, bot
 | AE2Colonies, Create: Colony Logistics, Create: MineColonies Link | Each answers the same colony requests as MineColonies Compatibility, so items could be delivered twice |
 | EMI Loot, EMI Trades Reborn | Advanced Loot Info covers both loot tables and villager trades |
 | Create: Colony | CreateColonies has the same block handlers and more; the two overlap |
+| Dynamic Trees: Universal Compat | Generates blocks on server and client separately. After a mod change the lists differ and players are refused with "unknown keys". Each tree mod here has its own addon |
 | Dynamic Trees Create Compat | Minecraft 1.20.1 only; Create × Dynamic Trees Fix does its job |
 | EverCrops and its Dynamic Trees addon | Grows crops and trees in unloaded chunks, which rewards unused land |
 | Aeronautics: No Horizon | Blocks third-party downloads, which aborts packwiz-installer |
