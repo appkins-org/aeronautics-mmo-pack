@@ -13,7 +13,26 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 | `extras/steam-deck/emi.css` | Optional EMI layout for the Steam Deck; copy it to `config/emi.css` by hand |
 | `scripts/bootstrap.sh` | Regenerates `mods/` and enforces every mod's side |
 | `scripts/pregen.sh` | Pre-generates a shard's terrain with Chunky, a few pods at a time |
+| `launcher/` | Installer for players on Linux and Steam Deck |
 | `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards |
+
+## Playing on Linux or Steam Deck
+
+On a Steam Deck, do this in Desktop Mode, with Steam running:
+
+```bash
+git clone https://github.com/appkins-org/aeronautics-mmo-pack.git
+aeronautics-mmo-pack/launcher/install.sh
+```
+
+It installs Prism Launcher from Flathub for your user, creates the game instance, opens
+Prism to sign in to Microsoft, and adds the game to Steam. Every start brings the mods up
+to date first. Run it again to repair the setup; `install.sh --help` lists the options.
+
+- Steam installed from Flathub cannot start Prism from its sandbox. Use the app menu entry.
+- `--with-picker` adds [Modpack Picker](https://github.com/taynotfound/modpack-picker) for
+  other packs. Do not change this pack's mods in it: packwiz manages them.
+- `~/.local/share/aeronautics-mmo/uninstall.sh` removes it and keeps your worlds.
 
 ## Working on the pack
 
