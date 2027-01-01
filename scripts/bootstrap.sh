@@ -51,7 +51,8 @@ echo "==> BOTH"
 # Create + Aeronautics
 for m in create sable create-aeronautics create-steam-n-rails createaddition \
   create-big-cannons slice-and-dice create-enchantment-industry copycats \
-  aeronauticswind-tunnel aeronautics-addition create-deep-seas linear-bearing; do
+  aeronauticswind-tunnel aeronautics-addition create-deep-seas linear-bearing \
+  create-grappling-hooks; do
   mr "$m" both
 done
 # aeronautics-no-horizon is left out on purpose: its author blocks third-party
@@ -61,7 +62,7 @@ done
 cf reterraforged-from-the-ashes both
 mr architectury-api both # undeclared dependency of gabous-libs
 for m in glitchcore terrablender biomes-o-plenty terralith regions-unexplored \
-  dynamictrees dynamictreesplus dynamic-trees-ru dynamic-trees-universal-compat \
+  dynamictrees dynamictreesplus dynamic-trees-ru \
   moonlight; do
   mr "$m" both
 done
@@ -70,6 +71,8 @@ done
 for m in quark dynamic-trees-quark vanillabackport dynamictrees-vanillabackport; do
   mr "$m" both
 done
+# No dynamic-trees-universal-compat: it generates blocks on server and client separately, and
+# after a mod change the two differ, which refuses players with "unknown keys".
 # Patched builds of the BoP and Terralith addons; do not add the originals too
 cf dynamic-trees-biomes-o-plenty-dead-tree-fix both
 cf dynamic-trees-terralith-dead-tree-fix both
@@ -232,6 +235,7 @@ done
 # Refreshed are All Rights Reserved.
 mr minecraft-cursor client # Cursors Extended, for the brass cursors
 mr resource-pack-overrides client
+mr dark-loading-screen-neoforge client # colours in config/dark_loading_screen.json
 for p in create-style-interface create-brass-style-cursors minecolonies-refreshed \
   minecolonies-refreshed-plus; do
   rp "$p"

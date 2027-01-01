@@ -33,6 +33,10 @@ file = "config/create_high_seas-server.toml"
 hash = "a33f838c8d78492b2e82b48008d412c0990046ccf2508021eb169675c827fb41"
 
 [[files]]
+file = "config/dark_loading_screen.json"
+hash = "f8eac33621dd3938afcdb43836ebbe1801aefc8809af13bc49a2156a1dfe735e"
+
+[[files]]
 file = "config/dynamic_fps.json"
 hash = "4aab6ffc7d48092933083ce1a883ec72827dd6da1ccaae6852154b3e4eaead5d"
 
@@ -269,6 +273,11 @@ hash = "449b16842873efbc52b71786d6c7cab8b354b98058da0fbde4180a7726912119"
 metafile = true
 
 [[files]]
+file = "mods/create-grappling-hooks.pw.toml"
+hash = "a1ba71a1615a6d65fe9c3da64c14a0fcc09092c153f053c4d2a3d6756f870b7e"
+metafile = true
+
+[[files]]
 file = "mods/create-steam-n-rails.pw.toml"
 hash = "6dc285a3a4fe5b9c55fcbd8fe236f48e02bea012e460c46bd472ad254345587c"
 metafile = true
@@ -301,6 +310,11 @@ metafile = true
 [[files]]
 file = "mods/curios.pw.toml"
 hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
+metafile = true
+
+[[files]]
+file = "mods/dark-loading-screen-neoforge.pw.toml"
+hash = "7ba6a6d36d0b563d6eb3dda343ecefdd0f529c21972661f7c82439db88c2e89c"
 metafile = true
 
 [[files]]
@@ -341,11 +355,6 @@ metafile = true
 [[files]]
 file = "mods/dynamic-trees-terralith-dead-tree-fix.pw.toml"
 hash = "a2f522b095807f59d99082d83a88d50e8f880575a5b663bae354fdacf08ed58c"
-metafile = true
-
-[[files]]
-file = "mods/dynamic-trees-universal-compat.pw.toml"
-hash = "f17c136b91390535c413d088a1a4faef7607b627b113d620bb7da7a10f0d9552"
 metafile = true
 
 [[files]]
