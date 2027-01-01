@@ -1,0 +1,13 @@
+name = "Minecolonies Plus"
+filename = "Minecolonies-Refreshed-Plus-1.1.1.zip"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/pznjsRpL/versions/EUPfG4TS/Minecolonies-Refreshed-Plus-1.1.1.zip"
+hash-format = "sha512"
+hash = "5298af69ce4e9646fef6e494c011aefc0a4b4f17324f9bfc288fc33ca94f431761258455e1c1cf49c5a1dac72c61688e78f0dcfd14cd90a620e7d80fcc7125ab"
+
+[update]
+[update.modrinth]
+mod-id = "pznjsRpL"
+version = "EUPfG4TS"

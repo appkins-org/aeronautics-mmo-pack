@@ -89,9 +89,12 @@ for m in structurize domum-ornamentum multi-piston blockui towntalk \
   mapcolonies-minecolonies-addon-for-xaeros-minimap; do
   cf "$m" both
 done
-# No pathfinding-edition-for-minecolonies: 1.0.6-BETA-1.1 crashes current
-# MineColonies (seen with 1.1.1457) at startup, in its RecruitmentInteraction mixin.
+# No pathfinding-edition-for-minecolonies: 1.0.6-BETA-1.1 starts with the MineColonies held
+# above but crashes 1.1.1457, and it rewrites the worker AI that Safe Paths also changes.
 mr safepaths both
+# Numbers building modules the same on server and client, and stops Safe Paths popping
+# rails and torches. Both sides need it.
+cf colony-patches-compatibility-fixes-for-minecolonies both
 
 # Cross-mod compatibility. Colony requests reach AE2 and Create one way only:
 # warehouse -> ME Terminal for Colonist (minecolonies-compatibility) -> AE2 ->
@@ -145,9 +148,39 @@ mr gemini_live_lib both
 mr talking-colonists-minecolonies-addon both
 cf smart-villagers-ai both
 
+# Structures and bosses: the "Integrated ..." series by craisinlord and Aarods21, built from
+# blocks this pack has. All from Modrinth. What they need comes first, because several do not
+# declare it there. Other "Integrated ..." mods, and libraries only they need, are listed
+# under "Left out on purpose" in the README.
+for m in supplementaries amendments farmers-delight \
+  curios lionfish-api l_enders-cataclysm \
+  cloth-config geckolib cerbons-api bosses-of-mass-destruction-forge mowzies-mobs; do
+  mr "$m" both
+done
+for m in integrated-api integrated-patches integrated-bosses-of-mass-destruction \
+  integrated-catalcysm integrated-dungeons-arise integrated-seven-seas idas \
+  integrated-stronghold integrated-villages integrated-mowzies-mobs; do
+  mr "$m" both
+done
+
+# Farmer's Delight with the rest of the pack: recipes for colony workers, for Cataclysm's
+# drops and for VanillaBackport's items. Slice & Dice, above, is the Create side.
+cf farmers-delight-minecolonies-compatibility-patch both
+for m in l_enders-cataclysm-delight vb-x-fd-compat; do mr "$m" both; done
+
+# MCA Reborn's people instead of villagers, and the same look for colonists. Its intro
+# screens, which can teleport a new player away, are off in config/mca.json. MCA comes
+# second because the integration replaces its manifest with CurseForge's copy.
+cf mca-x-minecolonies-integration both
+mr minecraft-comes-alive-reborn both
+# colonies-rivals-for-minecolonies is left out: its author blocks third-party downloads on
+# CurseForge, which aborts packwiz-installer. It also needs NeoForge 21.1.268.
+
 # Shared performance
 for m in lithium modernfix ferrite-core; do mr "$m" both; done
 cf nitro-performance both
+# Stepped levers that look and drag like the throttle lever of Aeronautics
+mr lever-drugster both
 # Lets idle Create belts, funnels, chutes and depots tick less often, and caches recipes
 mr createlazytick both
 
@@ -190,6 +223,18 @@ done
 for m in immediatelyfast ixeris dynamic-fps fast-ip-ping quick-pack fzzy-config \
   particle-core; do
   mr "$m" client
+done
+
+# The pack's look: Create's wood, brass and paper on every screen. Resource Pack Overrides
+# switches these on, in the order of config/resourcepackoverrides.json, for players who have
+# no resource packs selected yet. Our own pack on top is built by scripts/ui-pack/build.py.
+# Link to these packs, never copy from them: Create Style Interface and Minecolonies
+# Refreshed are All Rights Reserved.
+mr minecraft-cursor client # Cursors Extended, for the brass cursors
+mr resource-pack-overrides client
+for p in create-style-interface create-brass-style-cursors minecolonies-refreshed \
+  minecolonies-refreshed-plus; do
+  rp "$p"
 done
 
 # Bedrock-style menus. Players switch it on themselves under Options > Resource Packs.

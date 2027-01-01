@@ -4,6 +4,7 @@
 # Exported packs
 *.mrpack
 *.zip
+!resourcepacks/aeronautics-mmo-ui.zip
 .data
 launcher/dist/
 # Gradle

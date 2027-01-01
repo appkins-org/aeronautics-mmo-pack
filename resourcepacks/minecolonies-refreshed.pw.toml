@@ -1,0 +1,13 @@
+name = "Minecolonies Refreshed"
+filename = "Minecolonies Refreshed 4.0.0-1.21.1.zip"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/VBRCYdWr/versions/ivXV3NkD/Minecolonies%20Refreshed%204.0.0-1.21.1.zip"
+hash-format = "sha512"
+hash = "21e1ab4852b5daa4b4369c9a6a665312a28db40c3f145bd67761abbe38e7692cb441282b58db4c8f307d3923bd82cf9d1a949fe2e68b3329c7e4fce55021947b"
+
+[update]
+[update.modrinth]
+mod-id = "VBRCYdWr"
+version = "ivXV3NkD"

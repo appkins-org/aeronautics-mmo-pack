@@ -12,6 +12,7 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 | `world/datapacks/` | Server datapacks: ReTerraForged preset, colony-protection exceptions, colony blocks that contraptions cannot move, wider AE2 meteorite spacing, AE2 Spatial IO and Spatial Anchor recipes removed |
 | `extras/steam-deck/emi.css` | EMI layout for the Steam Deck; the launcher's installer sets it up on a new instance |
 | `scripts/bootstrap.sh` | Regenerates `mods/` and enforces every mod's side |
+| `scripts/ui-pack/build.py` | Builds `resourcepacks/aeronautics-mmo-ui.zip`, the pack's own look |
 | `scripts/pregen.sh` | Pre-generates a shard's terrain with Chunky, a few pods at a time |
 | `launcher/` | One-file installer for players on Linux, Steam Deck and Steam Machine |
 | `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards, with the generator of the hub city |
@@ -62,19 +63,56 @@ version or an older 21.1.x: builds name their minimum NeoForge version.
 | MineColonies | 1.1.1448 | ColoniesCreate supports later builds; 1.2.4 crashes at startup from 1.1.1451 on |
 | Create Deco | 2.1.3 | The pack moves to NeoForge 21.1.268 or later, which 2.2.0 needs |
 
+### The look
+
+Every screen uses the wood, brass and paper of Create's stock keeper. Packs, bottom to top:
+
+| Resource pack | Covers |
+|---|---|
+| Minecolonies Refreshed, Minecolonies Plus | Colony huts, blocks and items |
+| Create Style Interface | Vanilla, Create, JEI, Curios and Farmer's Delight screens |
+| Create Brass Cursors | Mouse cursors, through Cursors Extended |
+| `aeronautics-mmo-ui.zip` (ours) | MineColonies, Structurize, AE2, EMI, part of Supplementaries, and Create screens the others leave grey |
+
+- **Switching it on:** automatic on a new install (`config/resourcepackoverrides.json`).
+  Existing players open Options > Resource Packs and hold T to restore the defaults.
+- **Changing it:** edit `scripts/ui-pack/build.py`, run it (needs Pillow and numpy), then
+  `packwiz refresh`. Run it again after updating a mod it covers; it stops if textures moved.
+- **Updating a linked pack:** its file name is also in `config/resourcepackoverrides.json`.
+- **Licences:** this repository is public. Create Style Interface and Minecolonies Refreshed
+  are All Rights Reserved, and Supplementaries forbids publishing its assets. Link to them;
+  never copy their textures into ours. The AE2 textures are for non-commercial use only.
+- **Not used:** Default Dark Create and Create Darkmode, whose grey clashes with the brown.
+
 ### Left out on purpose
 
 | Mod | Reason |
 |---|---|
 | ScalableLux | Sable declares it incompatible; the server will not start |
-| Pathfinding Edition for MineColonies | 1.0.6-BETA-1.1 crashes current MineColonies at startup |
+| Pathfinding Edition for MineColonies | Beta that rewrites the worker AI Safe Paths also changes; it starts with MineColonies 1.1.1448 but crashes 1.1.1457 |
+| MineColonies Create Deco Pathing Compat | Every build is tied to one other MineColonies version. Use normal stairs in colonies: colonists cannot climb Create Deco catwalk stairs |
+| Delightful Creators | Slice & Dice already automates Farmer's Delight with Create |
 | AE2Colonies, Create: Colony Logistics, Create: MineColonies Link | Each answers the same colony requests as MineColonies Compatibility, so items could be delivered twice |
 | EMI Loot, EMI Trades Reborn | Advanced Loot Info covers both loot tables and villager trades |
 | Create: Colony | CreateColonies has the same block handlers and more; the two overlap |
 | Dynamic Trees Create Compat | Minecraft 1.20.1 only; Create × Dynamic Trees Fix does its job |
 | EverCrops and its Dynamic Trees addon | Grows crops and trees in unloaded chunks, which rewards unused land |
 | Aeronautics: No Horizon | Blocks third-party downloads, which aborts packwiz-installer |
+| Colonies Rivals | Same, and needs NeoForge 21.1.268. Its default `keepLoaded = true` froze a test server for over a minute |
+| Integrated Dynamics, Tunnels, Terminals, Crafting, Scripting, REST, NBT, Mekanism | AE2 and Create already do storage, logistics and automation |
+| Integrated Aether, Cobblemon, Simply Swords | Each needs a large content mod this pack does not use |
+| Integrated Inventory Pets, Integrated Superheroes | Same, and Modrinth lacks the versions they need |
+| Integrated Mining | Does nothing without mods this pack lacks, and breaks vanilla tags, so pickaxes stop working |
+| Integrated Mending, Integrated Circuit | Unrelated to the series; Circuit is Fabric only |
+| Libraries: Cyclops Core, Common Capabilities, Blueprint, owo-lib, RCT API, Simply Tooltips, Anthology | Only the mods above need them |
 | Sinytra Connector, Fabric API, Proxy Compatible Forge | Not needed: every mod is native NeoForge, and SpongeNeo handles Velocity forwarding |
+
+### People
+
+MCA Reborn replaces every villager, and its MineColonies integration gives colonists the same
+look. `config/mca.json` turns off MCA's intro screens, which can teleport a new player away;
+keep them off, because each shard would show them again. Settings it does not list keep
+MCA's defaults.
 
 ### Linking colonies, AE2 and Create
 

@@ -1,0 +1,13 @@
+name = "MCA x Minecolonies Integration"
+filename = "mcaminecolonies-neoforge-1.21.1-1.0.9-Hotfix.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "26d7cba3592fa67741dc462a4882bc1aa3c365b5"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10243306
+project-id = 1776268
