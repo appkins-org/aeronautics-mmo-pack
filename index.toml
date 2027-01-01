@@ -45,6 +45,10 @@ file = "config/dynamictrees-server.toml"
 hash = "3d50512cc0a7f41b3b4ef6d3cca2b8cf464a42db0b2e4269a34fb1c4d0010f02"
 
 [[files]]
+file = "config/mca.json"
+hash = "197a02425b44c91aa3b83d3745d24eb8714e73722cb291d6f9304c4908aa7400"
+
+[[files]]
 file = "config/minecolonies-server.toml"
 hash = "041af928fb858aee015deec225e59b70cc775e14a3e847f47ebe252d924ccc1e"
 
@@ -59,6 +63,10 @@ hash = "9475d3cad0e534e28ff1e3f4bbe24623a287e52a4be6c13fdd39c4e3a0542e7c"
 [[files]]
 file = "config/proxy-compatible-forge.toml"
 hash = "181ce30313ecb3e0bfb29a57e9ec285387769373808baee02597da28d0a11aed"
+
+[[files]]
+file = "config/resourcepackoverrides.json"
+hash = "251e0aa823020e7829060f12a48391ccb9644376c67de72309773a65b3370866"
 
 [[files]]
 file = "config/sable-common.toml"
@@ -121,6 +129,11 @@ hash = "18cf2b63d293ba0738c1073690fbd2c62305b161f76d346a551a66a9bbf8af32"
 metafile = true
 
 [[files]]
+file = "mods/amendments.pw.toml"
+hash = "c173e6dd236b2a0d6ba8de0c19c5a63e0075797066f6be1d39c8ae79c03b439e"
+metafile = true
+
+[[files]]
 file = "mods/applied-energistics-2.pw.toml"
 hash = "7ef227b056ff62f602db935025c9bf106b22bf1d4b77568d956b71c810c24c23"
 metafile = true
@@ -161,8 +174,18 @@ hash = "643c88ee26ec68650091c395c5c4fbd33d534a9c493e3cc05da3c793cc7ab9db"
 metafile = true
 
 [[files]]
+file = "mods/bosses-of-mass-destruction-forge.pw.toml"
+hash = "74143850a12b0f9daf3ef2c503e61141319f3715a48a2fde53bc31b3c9719788"
+metafile = true
+
+[[files]]
 file = "mods/bridging-mod.pw.toml"
 hash = "c50696cd98b02ba03425574c7850443f5cba8e097af4b6ae1c8b42bd5316a8eb"
+metafile = true
+
+[[files]]
+file = "mods/cerbons-api.pw.toml"
+hash = "479dab388743fb59d3399d2d87a0a7dc0819a4184b74f734fa9cc1eecdd6f6f6"
 metafile = true
 
 [[files]]
@@ -173,6 +196,16 @@ metafile = true
 [[files]]
 file = "mods/chunky.pw.toml"
 hash = "e88aeb46e2e02efd0af78d62496d0578f4b2d18bc05d51fb368a207f2e822e14"
+metafile = true
+
+[[files]]
+file = "mods/cloth-config.pw.toml"
+hash = "9ee624f820caf21d82e85b82e14834285db3191aa718c5eddb8df1e07f405b04"
+metafile = true
+
+[[files]]
+file = "mods/colony-patches-compatibility-fixes-for-minecolonies.pw.toml"
+hash = "13d89879c61fb6a2051681834eee1167b7505ee38d7e5a07f586965d5b22aa99"
 metafile = true
 
 [[files]]
@@ -263,6 +296,11 @@ metafile = true
 [[files]]
 file = "mods/createlazytick.pw.toml"
 hash = "23367b91fd00e4c0cdc75bfd5753135985d608da672a24b2bfa8071a90311ffd"
+metafile = true
+
+[[files]]
+file = "mods/curios.pw.toml"
+hash = "9ba9429afe373ac3b955325120adfd18d5cb342db0f7e12fb7774839a05c587d"
 metafile = true
 
 [[files]]
@@ -361,6 +399,16 @@ hash = "7572347e294b9674d207995e0fbec16f84e01ab80fc1988ceb2332c58b292dac"
 metafile = true
 
 [[files]]
+file = "mods/farmers-delight-minecolonies-compatibility-patch.pw.toml"
+hash = "5a1d1d3988115d6c0442e30b7ae20050134f80bfb8518e9263b8bc565d255a19"
+metafile = true
+
+[[files]]
+file = "mods/farmers-delight.pw.toml"
+hash = "e0c0943a6a711cc6877a42961e7280bae20e38f0e52c1dfadca99861265b0e81"
+metafile = true
+
+[[files]]
 file = "mods/fast-ip-ping.pw.toml"
 hash = "9566e1c53747143314059e371b9f5948070ea8b77634370a988da5992001be65"
 metafile = true
@@ -381,6 +429,11 @@ hash = "e7294355027a96e460ee5419c84c7ceb5c3b062af25cdea6416754285c36f66e"
 metafile = true
 
 [[files]]
+file = "mods/geckolib.pw.toml"
+hash = "496f96a4d4ed8abaf356094ca3622022c1666453c32248262d7ef79973b10329"
+metafile = true
+
+[[files]]
 file = "mods/gemini_live_lib.pw.toml"
 hash = "90b7fc7a6e092166a603338dc28fd0652c1c9454e53846c5c7b1d9cc91891283"
 metafile = true
@@ -396,8 +449,58 @@ hash = "afbf995d300c4337cc36704087731f5c9a3d7bc49f9110bcfe72b9c345f24bd7"
 metafile = true
 
 [[files]]
+file = "mods/idas.pw.toml"
+hash = "3dc25a0102e942f55ff18309e1a92461a5a65d4aae588446ee094cddee72720c"
+metafile = true
+
+[[files]]
 file = "mods/immediatelyfast.pw.toml"
 hash = "fb7c46ad2250381ea95f4a606032036d512f16791378dd92c08a9981dd43319f"
+metafile = true
+
+[[files]]
+file = "mods/integrated-api.pw.toml"
+hash = "7e1463746a1d3e03699c4cbe7c772340fdc7e612acb2803aef000bdefb90fece"
+metafile = true
+
+[[files]]
+file = "mods/integrated-bosses-of-mass-destruction.pw.toml"
+hash = "afaedc38e1d785094ee75d93ffb2ad20ae1a5a906530977162533f9403e1c6bc"
+metafile = true
+
+[[files]]
+file = "mods/integrated-catalcysm.pw.toml"
+hash = "08da9cb280f7b2ef97b5b1c2fb32d153fcb361d55aed5b97a77cbb29fa921d20"
+metafile = true
+
+[[files]]
+file = "mods/integrated-dungeons-arise.pw.toml"
+hash = "854bd2376599b5170b30b648c18ef6b102ec64f77b4132226d89c210ea774913"
+metafile = true
+
+[[files]]
+file = "mods/integrated-mowzies-mobs.pw.toml"
+hash = "9dd3defce2078341de1f362f85a0cf622014e4694ff4c17d94e24d509adc3dea"
+metafile = true
+
+[[files]]
+file = "mods/integrated-patches.pw.toml"
+hash = "3b14fcdaefd9654d60e9a16ae9f9b06e3f9cc5e4c05c9785901d10c1db64407c"
+metafile = true
+
+[[files]]
+file = "mods/integrated-seven-seas.pw.toml"
+hash = "1ecf9b5382b47df90614490df9b4caacc98b34f7a1508766b680eed48308ad11"
+metafile = true
+
+[[files]]
+file = "mods/integrated-stronghold.pw.toml"
+hash = "5e5cabf260fff97d47049a3d4c16900d69b36955c7d0ee126392385f667e14a5"
+metafile = true
+
+[[files]]
+file = "mods/integrated-villages.pw.toml"
+hash = "db54cb927f9cd27005bd0eff8ca9567153982fd3953da4e33a1b0c89bfb421f2"
 metafile = true
 
 [[files]]
@@ -451,8 +554,23 @@ hash = "72e9372cfead0a5d2578da09c2a5d0611a1533251a460545c57bdc89cb5f45bc"
 metafile = true
 
 [[files]]
+file = "mods/l_enders-cataclysm-delight.pw.toml"
+hash = "cbeeca4c51745ea29bc906e6ced2077ab4600fcd9febe041987d284a3cc64589"
+metafile = true
+
+[[files]]
+file = "mods/l_enders-cataclysm.pw.toml"
+hash = "f262b49b1038ef9f67704e0629da6aafa84cf4f760273589f5d73530ca5d74b5"
+metafile = true
+
+[[files]]
 file = "mods/ldlib.pw.toml"
 hash = "b7eeb89c3a76e17f95989ad03277e84dc5f9cde3b1f5a645dd20aa473c70c97d"
+metafile = true
+
+[[files]]
+file = "mods/lever-drugster.pw.toml"
+hash = "dfef17d3c8cdafa606314ac2c3b1d9ab952281e5bb983085722822761aaf9a07"
 metafile = true
 
 [[files]]
@@ -463,6 +581,11 @@ metafile = true
 [[files]]
 file = "mods/linear-bearings-fix.pw.toml"
 hash = "210e07b6cd9ef4bbd7bb6327f5c1903f2075a684240cc4f7a629d4afe73fa4e6"
+metafile = true
+
+[[files]]
+file = "mods/lionfish-api.pw.toml"
+hash = "64acab1580ca6edd8b1dd185e914aeee7aa551a88a7cd7f0f9370a82aaadfef6"
 metafile = true
 
 [[files]]
@@ -483,6 +606,11 @@ metafile = true
 [[files]]
 file = "mods/mapcolonies-minecolonies-addon-for-xaeros-minimap.pw.toml"
 hash = "0646b2ecf8155a3033d16dbc3256cb530342e5396cea6443bff8586d12907c9e"
+metafile = true
+
+[[files]]
+file = "mods/mca-x-minecolonies-integration.pw.toml"
+hash = "c11d5d73e421724eb954fc928066f98018199b49ef0c595d7a64c7d122439949"
 metafile = true
 
 [[files]]
@@ -511,6 +639,16 @@ hash = "f942b79f2990fbeb80a3efac06645c5482c37da1937c0fa2e9a5bde644a8767f"
 metafile = true
 
 [[files]]
+file = "mods/minecraft-comes-alive-reborn.pw.toml"
+hash = "3c70bb16e8c3ecc84ccf8471ef65d3951e9cd18b81a895f2077a08fdd4e74e72"
+metafile = true
+
+[[files]]
+file = "mods/minecraft-cursor.pw.toml"
+hash = "e33eecdf643bb0f6d9401c4b7e8fa84ec5f8c38eefc815256c488fee643b1b34"
+metafile = true
+
+[[files]]
 file = "mods/modernfix.pw.toml"
 hash = "6f58d8d46e899edf8825be7debebe72ce0f78eac9c415d886509f6de019078d7"
 metafile = true
@@ -518,6 +656,11 @@ metafile = true
 [[files]]
 file = "mods/moonlight.pw.toml"
 hash = "e654daa4fd477318e947ab15c921a27123f5350dff00ee2ee8b65e6af0ca7d88"
+metafile = true
+
+[[files]]
+file = "mods/mowzies-mobs.pw.toml"
+hash = "02aa4dcb8fa24cffcd2182c66683c2a476a95abf53002373f953a49737a587e3"
 metafile = true
 
 [[files]]
@@ -578,6 +721,11 @@ metafile = true
 [[files]]
 file = "mods/regions-unexplored.pw.toml"
 hash = "3dcbee513d6df6f3feeca4749a60f0b425fe6b729af700eab5d8dfd50d5c7816"
+metafile = true
+
+[[files]]
+file = "mods/resource-pack-overrides.pw.toml"
+hash = "b8101dca20d054277d99e75b43dd8db44dea64a761d2ab69fdda9f6d59d9e6f1"
 metafile = true
 
 [[files]]
@@ -646,6 +794,11 @@ hash = "59df79cc45abef2df0b8de9525295328d1e2c3c1813855ef2e616998c12f0a0e"
 metafile = true
 
 [[files]]
+file = "mods/supplementaries.pw.toml"
+hash = "532b616d7f46af6134a1656ae3b39b0a26287a2a4b1bf5aa1c7ebd2304767daa"
+metafile = true
+
+[[files]]
 file = "mods/talking-colonists-minecolonies-addon.pw.toml"
 hash = "6ab0a45cd59f5886f3dea65712f8231778c417982695a7c2edd32da3f3016bb0"
 metafile = true
@@ -668,6 +821,11 @@ metafile = true
 [[files]]
 file = "mods/vanillabackport.pw.toml"
 hash = "0ea8ab3c8eebc336062f5e2da28c50f460fdc555913a9a66e4f27972c3a5e1ef"
+metafile = true
+
+[[files]]
+file = "mods/vb-x-fd-compat.pw.toml"
+hash = "7cf3d56ebb454200d2932ebece1634ee8ef37478983741a2ec9570b0857f7e5d"
 metafile = true
 
 [[files]]
@@ -706,8 +864,32 @@ hash = "4a7817ccda08202a8eeb61e696b4be8e6e9c5ea144c535940f78bade1032bb55"
 metafile = true
 
 [[files]]
+file = "resourcepacks/aeronautics-mmo-ui.zip"
+hash = "f46552dcd2e0b05f55b49e93086bbcf7ca74ae907d1dbcc8062bb26b87e45070"
+
+[[files]]
 file = "resourcepacks/bedrock-ore-ui.pw.toml"
 hash = "7f84fea2648489ff74f9fa2d511893ddccd7069f9c6ed8e53cd21c8ec9a4e61b"
+metafile = true
+
+[[files]]
+file = "resourcepacks/create-brass-style-cursors.pw.toml"
+hash = "0b218255fc25f921df69fa8c6f8d7f5fc2a1bfb8671450efd13e1b0041dfb0da"
+metafile = true
+
+[[files]]
+file = "resourcepacks/create-style-interface.pw.toml"
+hash = "b8b5779ab7bae27e137fcab4cb1d5c675e6d960ce91961fceb421ebb5dad0eee"
+metafile = true
+
+[[files]]
+file = "resourcepacks/minecolonies-refreshed-plus.pw.toml"
+hash = "3aeda8f857c4c0929f3acdc570bde1173076cb6aa490d30ad0b10045119e804e"
+metafile = true
+
+[[files]]
+file = "resourcepacks/minecolonies-refreshed.pw.toml"
+hash = "8ee62ed7e53a0c7dccc79da757318c834a7f55a17889a127b1d052bfdcc13e89"
 metafile = true
 
 [[files]]

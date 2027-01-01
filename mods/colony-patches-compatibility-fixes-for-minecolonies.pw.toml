@@ -1,0 +1,13 @@
+name = "Colony Patches - Compatibility Fixes for MineColonies"
+filename = "colony_patches-1.4.0.jar"
+side = "both"
+
+[download]
+hash-format = "sha1"
+hash = "d024feba635bf324a848d4470f074f9dac3a363d"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10409622
+project-id = 1728377

@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "launchIntoDestiny": false,
+  "allowDestinyCommandOnce": false,
+  "allowDestinyCommandMoreThanOnce": false,
+  "allowDestinyTeleportation": false
+}

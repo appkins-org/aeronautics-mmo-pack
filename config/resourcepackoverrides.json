@@ -1,0 +1,19 @@
+{
+  "schema_version": "2",
+  "default_packs": [
+    "vanilla",
+    "mod_resources",
+    "file/Minecolonies Refreshed 4.0.0-1.21.1.zip",
+    "file/Minecolonies-Refreshed-Plus-1.1.1.zip",
+    "file/Create Style Interface 1.21.zip",
+    "file/Create Brass Cursors.zip",
+    "file/aeronautics-mmo-ui.zip"
+  ],
+  "pack_overrides": {
+    "file/aeronautics-mmo-ui.zip": { "force_compatible": true },
+    "file/Create Style Interface 1.21.zip": { "force_compatible": true },
+    "file/Create Brass Cursors.zip": { "force_compatible": true },
+    "file/Minecolonies Refreshed 4.0.0-1.21.1.zip": { "force_compatible": true },
+    "file/Minecolonies-Refreshed-Plus-1.1.1.zip": { "force_compatible": true }
+  }
+}
