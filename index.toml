@@ -127,6 +127,11 @@ hash = "21347d7f9c96cebacb7238dbef2670e2906a11572606016c8184e9485947dacc"
 metafile = true
 
 [[files]]
+file = "mods/badoptimizations.pw.toml"
+hash = "b6ded3d1fd7a2685f65ab5ffb8af22d79f44161344cd339952b4ef6a76cc935c"
+metafile = true
+
+[[files]]
 file = "mods/bclib-neoforge.pw.toml"
 hash = "7c2db642cb559ca2cc57a11ed20014ba18e32d65e7c07f9dee0beea256e93849"
 metafile = true
@@ -152,6 +157,11 @@ hash = "643c88ee26ec68650091c395c5c4fbd33d534a9c493e3cc05da3c793cc7ab9db"
 metafile = true
 
 [[files]]
+file = "mods/bridging-mod.pw.toml"
+hash = "c50696cd98b02ba03425574c7850443f5cba8e097af4b6ae1c8b42bd5316a8eb"
+metafile = true
+
+[[files]]
 file = "mods/chloride.pw.toml"
 hash = "a5e8260dd16c02b9ed7f168733c4242cb234b86fed2bed0e996c16c9a2a34d5c"
 metafile = true
@@ -159,6 +169,16 @@ metafile = true
 [[files]]
 file = "mods/chunky.pw.toml"
 hash = "e88aeb46e2e02efd0af78d62496d0578f4b2d18bc05d51fb368a207f2e822e14"
+metafile = true
+
+[[files]]
+file = "mods/controlify.pw.toml"
+hash = "e753411e53ae58f46754b5ef60e70af81a9ec6b5e31f99c47777cc59fbbc5fe4"
+metafile = true
+
+[[files]]
+file = "mods/controlling.pw.toml"
+hash = "457183ffa57dbc41080df031a87117e511b6d5fa5c488bf21bbd2c02cb0c919b"
 metafile = true
 
 [[files]]
@@ -252,6 +272,11 @@ hash = "aad33740ad909e25fb947cf20a6e7547ff000678061478caa8cc1fa8946d2a68"
 metafile = true
 
 [[files]]
+file = "mods/drippy-loading-screen.pw.toml"
+hash = "cabd578fee6a82cd569a918c99ac7621ccb3a28fb75f8e29b3c12795f91356c5"
+metafile = true
+
+[[files]]
 file = "mods/dynamic-fps.pw.toml"
 hash = "ae6fd52d8bdcbeca5bbe6db840f22f92c1928fe0fda22017b19612b9b00a245a"
 metafile = true
@@ -324,6 +349,11 @@ metafile = true
 [[files]]
 file = "mods/every-compat.pw.toml"
 hash = "dda0d08b83516833f21cdb17f9b8589c65f0ad536c0611d83538f6f8ef1b35ae"
+metafile = true
+
+[[files]]
+file = "mods/fancymenu.pw.toml"
+hash = "7572347e294b9674d207995e0fbec16f84e01ab80fc1988ceb2332c58b292dac"
 metafile = true
 
 [[files]]
@@ -407,6 +437,11 @@ hash = "6cd9f8d4fc77c5599f7337351349c6db518fd89df130e5898413aac309c9c06b"
 metafile = true
 
 [[files]]
+file = "mods/konkrete.pw.toml"
+hash = "5707b722541648df013644f3b4d50083c77965d536f219df9fac5026f6103777"
+metafile = true
+
+[[files]]
 file = "mods/kotlin-for-forge.pw.toml"
 hash = "72e9372cfead0a5d2578da09c2a5d0611a1533251a460545c57bdc89cb5f45bc"
 metafile = true
@@ -444,6 +479,11 @@ metafile = true
 [[files]]
 file = "mods/mapcolonies-minecolonies-addon-for-xaeros-minimap.pw.toml"
 hash = "0646b2ecf8155a3033d16dbc3256cb530342e5396cea6443bff8586d12907c9e"
+metafile = true
+
+[[files]]
+file = "mods/melody.pw.toml"
+hash = "9dff522b00f5269538d0351536f34b22384996de30be454ef1369f1b1e5c1aeb"
 metafile = true
 
 [[files]]
@@ -492,6 +532,11 @@ hash = "a4aeeafd790acf92d91b48c7c3518b6c76100ecebc1e23e8be6dc051a3a29c32"
 metafile = true
 
 [[files]]
+file = "mods/paperdoll.pw.toml"
+hash = "36311df8fa99de88ced7ba5d9f77da00ee0e2b6d7f8bd7e3c45f25cebb57c2e6"
+metafile = true
+
+[[files]]
 file = "mods/particle-core.pw.toml"
 hash = "7333c29c224d843384e26b2c7d9af1d31dada870d776fb1ad8f3d8c3040b313d"
 metafile = true
@@ -517,6 +562,11 @@ hash = "3be495aae612037504724ab923c81843950ee9b158bbd4ba07a21fe81ee2c3e0"
 metafile = true
 
 [[files]]
+file = "mods/raised.pw.toml"
+hash = "f14af422c1c8e8588005186c59eefb0a534cd98a0dfe4c61fd63dcb8847cb0d8"
+metafile = true
+
+[[files]]
 file = "mods/regions-unexplored.pw.toml"
 hash = "3dcbee513d6df6f3feeca4749a60f0b425fe6b729af700eab5d8dfd50d5c7816"
 metafile = true
@@ -539,6 +589,11 @@ metafile = true
 [[files]]
 file = "mods/safepaths.pw.toml"
 hash = "0d255323822dc6d2e0cb79d26d4de00aff3fb6758f6b9cd5b3469bfa3a1beb50"
+metafile = true
+
+[[files]]
+file = "mods/searchables.pw.toml"
+hash = "ce9ddada6ffd55a512149cc474c6a453281a997a5fdf1b7b4a2cc73f875e704a"
 metafile = true
 
 [[files]]
@@ -639,6 +694,11 @@ metafile = true
 [[files]]
 file = "mods/zeta.pw.toml"
 hash = "4a7817ccda08202a8eeb61e696b4be8e6e9c5ea144c535940f78bade1032bb55"
+metafile = true
+
+[[files]]
+file = "resourcepacks/bedrock-ore-ui.pw.toml"
+hash = "7f84fea2648489ff74f9fa2d511893ddccd7069f9c6ed8e53cd21c8ec9a4e61b"
 metafile = true
 
 [[files]]

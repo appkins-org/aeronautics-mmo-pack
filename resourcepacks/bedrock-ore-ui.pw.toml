@@ -1,0 +1,13 @@
+name = "Bedrock Ore-UI"
+filename = "Bedrock Ore-UI 1.1.zip"
+side = "client"
+
+[download]
+url = "https://cdn.modrinth.com/data/Y1DuDB3Q/versions/wbZNNawI/Bedrock%20Ore-UI%201.1.zip"
+hash-format = "sha512"
+hash = "02e2ec85054e6addf557514bf8b183e3b91afaef04ad76fd9354b2509b5045eb8faab360e13c620f50466429382731459f5c3a84c629f0fc0ceabc5c36968798"
+
+[update]
+[update.modrinth]
+mod-id = "Y1DuDB3Q"
+version = "wbZNNawI"

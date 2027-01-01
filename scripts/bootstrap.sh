@@ -34,6 +34,16 @@ run() {
 mr() { run "$1" "$2" modrinth add -y "https://modrinth.com/mod/$1${3:+/version/$3}"; }
 cf() { run "$1" "$2" curseforge add -y "https://www.curseforge.com/minecraft/mc-mods/$1${3:+/files/$3}"; }
 url() { run "$1" "$2" url add --force --meta-name "$1" "$1" "$3"; }
+# rp <slug>: a Modrinth resource pack, always client-side. Goes to resourcepacks/.
+rp() {
+  local f="resourcepacks/$1.pw.toml"
+  echo "--> $1 (resource pack)"
+  if "$PACKWIZ" modrinth add -y "https://modrinth.com/resourcepack/$1" </dev/null && [[ -f "$f" ]]; then
+    sed -i.bak 's/^side = .*/side = "client"/' "$f" && rm -f "$f.bak"
+  else
+    failed+=("$1")
+  fi
+}
 # Dependencies that packwiz installs by itself, declared to pin their side.
 dep() { SIDE["$1"]="$2"; }
 
@@ -159,7 +169,12 @@ url spark server "https://ci.lucko.me/job/spark/556/artifact/spark-sponge/build/
 url chunky server "https://cdn.modrinth.com/data/fALzjamp/versions/qTMApsws/Chunky-Sponge-1.4.40.jar"
 
 echo "==> CLIENT"
-for m in sodium iris iris-flw-compat distanthorizons entityculling chloride jei jade-sable-compat \
+for m in sodium iris iris-flw-compat distanthorizons entityculling chloride \
+  immediatelyfast badoptimizations ixeris particle-core dynamic-fps \
+  controlify searchables controlling \
+  konkrete melody fancymenu drippy-loading-screen \
+  bridging-mod paperdoll raised \
+  jei jade-sable-compat \
   xaeros-world-map xaeros-minimap; do
   mr "$m" client
 done
@@ -172,6 +187,9 @@ for m in immediatelyfast ixeris dynamic-fps fast-ip-ping quick-pack fzzy-config 
   particle-core; do
   mr "$m" client
 done
+
+# Bedrock-style menus. Players switch it on themselves under Options > Resource Packs.
+rp bedrock-ore-ui
 
 # Pulled in automatically
 for m in create-dragons-plus gabous-libs kotlin-for-forge ldlib linear-bearings-fix \
@@ -217,4 +235,4 @@ if ((${#undeclared[@]})); then
   echo "UNDECLARED side (add a dep line or remove the manifest): ${undeclared[*]}" >&2
 fi
 ((${#failed[@]} + ${#undeclared[@]} == 0)) || exit 1
-echo "Done. Commit pack.toml, index.toml, mods/ and config/."
+echo "Done. Commit pack.toml, index.toml, mods/, resourcepacks/ and config/."
