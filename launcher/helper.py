@@ -14,15 +14,20 @@ import sys
 import time
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PRISM_DATA = Path.home() / ".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher"
 INSTANCE = PRISM_DATA / "instances/aeronautics-mmo"
 NAME = "Aeronautics & Colonies MMO"
+SERVER = "mc.appkins.io"
+JAVA_META = "https://meta.prismlauncher.org/v1/"
 BOOTSTRAP = "packwiz-installer-bootstrap.jar"
 BOOTSTRAP_URL = ("https://github.com/packwiz/packwiz-installer-bootstrap/releases/"
                  "download/v0.0.3/" + BOOTSTRAP)
 BOOTSTRAP_SHA256 = "a8fbb24dc604278e97f4688e82d3d91a318b98efc08d5dbfcbcbcab6443d116c"
+# The Steam Deck LCD and OLED, as their firmware names them
+DECKS = {"Jupiter", "Galileo"}
 # Steam only accepts steam://addnonsteamgame while this file exists
 STEAM_MARKER = Path("/tmp/addnonsteamgamefile")
 
@@ -118,6 +123,99 @@ def cmd_instance(args):
           f"(NeoForge {versions['net.neoforged']}).")
 
 
+def cmd_prism(_args):
+    """Answer Prism's first-start questions, so that only the sign-in is left."""
+    cfg = PRISM_DATA / "prismlauncher.cfg"
+    if cfg.exists():
+        print("Keeping your Prism settings.")
+        return
+    PRISM_DATA.mkdir(parents=True, exist_ok=True)
+    update_cfg(cfg, {"Language": "en_US", "ApplicationTheme": "system", "IconTheme": "flat_white",
+                     "AutomaticJavaSwitch": "true", "AutomaticJavaDownload": "true",
+                     "UserAskedAboutAutomaticJavaDownload": "true"})
+    print("Prepared Prism's settings.")
+
+
+def checked(url, sha1):
+    """Download with retries: one lost file out of hundreds should not end the setup."""
+    for attempt in range(4):
+        try:
+            data = fetch(url, 60)
+            if hashlib.sha1(data).hexdigest() == sha1:
+                return data
+            error = ValueError(f"{url} does not match its checksum")
+        except OSError as e:
+            error = e
+        time.sleep(2 ** attempt)
+    raise error
+
+
+def cmd_java(_args):
+    """Install the Java that Prism would download on the first start, in the same place.
+    Prints the path of its java program."""
+    pack = json.loads((INSTANCE / "mmc-pack.json").read_text())
+    minecraft = next(c["version"] for c in pack["components"] if c["uid"] == "net.minecraft")
+    meta = json.loads(fetch(f"{JAVA_META}net.minecraft/{minecraft}.json"))
+    name = meta["compatibleJavaName"]
+    home = PRISM_DATA / "java" / name
+    java = home / "bin/java"
+    if not java.exists():
+        runtimes = json.loads(fetch(
+            f"{JAVA_META}net.minecraft.java/java{meta['compatibleJavaMajors'][0]}.json"))["runtimes"]
+        runtime = next(r for r in runtimes if r["runtimeOS"] == "linux-x64" and r["name"] == name
+                       and r["downloadType"] == "manifest")
+        files = json.loads(checked(runtime["url"], runtime["checksum"]["hash"]))["files"]
+        tmp = home.with_name(".installing-" + name)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+        def install(item):
+            path, entry = tmp / item[0], item[1]
+            if ".." in Path(item[0]).parts or Path(item[0]).is_absolute():
+                raise ValueError(f"unexpected path in Java: {item[0]}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if entry["type"] == "file":
+                raw = entry["downloads"]["raw"]
+                path.write_bytes(checked(raw["url"], raw["sha1"]))
+                path.chmod(0o755 if entry.get("executable") else 0o644)
+            elif entry["type"] == "link":
+                path.symlink_to(entry["target"])
+            else:
+                path.mkdir(exist_ok=True)
+
+        with ThreadPoolExecutor(8) as pool:
+            list(pool.map(install, files.items()))
+        shutil.rmtree(home, ignore_errors=True)
+        tmp.rename(home)
+    print(java)
+
+
+def nbt_string(text):
+    data = text.encode()
+    return len(data).to_bytes(2, "big") + data
+
+
+def cmd_defaults(_args):
+    """Files that players may change later: only written when they are missing."""
+    game = INSTANCE / "minecraft"
+    servers = game / "servers.dat"
+    if not servers.exists():
+        # {servers: [{name: NAME, ip: SERVER}]} in Minecraft's NBT format
+        entry = b"".join(b"\x08" + nbt_string(k) + nbt_string(v)
+                         for k, v in (("name", NAME), ("ip", SERVER))) + b"\x00"
+        write_atomic(servers, b"\x0a" + nbt_string("") + b"\x09" + nbt_string("servers") +
+                     b"\x0a" + (1).to_bytes(4, "big") + entry + b"\x00")
+        print(f"Added {SERVER} to the multiplayer list.")
+    try:
+        deck = Path("/sys/class/dmi/id/product_name").read_text().strip() in DECKS
+    except OSError:
+        deck = False
+    layout, emi = Path(__file__).with_name("emi.css"), game / "config/emi.css"
+    if deck and layout.exists() and not emi.exists():
+        emi.parent.mkdir(exist_ok=True)
+        write_atomic(emi, layout.read_bytes())
+        print("Set up the recipe viewer for the Steam Deck's screen.")
+
+
 def set_versions(versions):
     path = INSTANCE / "mmc-pack.json"
     pack = json.loads(path.read_text())
@@ -193,7 +291,16 @@ def cmd_steam(args):
         print("Already in Steam.")
         return
     if not steam_running():
-        sys.exit("Steam is not running. Start it and run install.sh again.")
+        print("Starting Steam...")
+        subprocess.Popen([steam, "-silent"], stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True)
+        for _ in range(60):
+            time.sleep(1)
+            if steam_running():
+                time.sleep(10)  # its window and link handler come up after the process
+                break
+        else:
+            sys.exit("Steam did not start. " + by_hand)
     STEAM_MARKER.touch()
     subprocess.Popen([steam, "steam://addnonsteamgame/" + urllib.parse.quote(args.desktop, safe="")],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
@@ -221,6 +328,9 @@ def main():
     s.add_argument("pack_url")
     s.add_argument("--memory", type=int)
     s.set_defaults(run=cmd_instance)
+    sub.add_parser("prism").set_defaults(run=cmd_prism)
+    sub.add_parser("java").set_defaults(run=cmd_java)
+    sub.add_parser("defaults").set_defaults(run=cmd_defaults)
     sub.add_parser("versions").set_defaults(run=cmd_versions)
     sub.add_parser("account").set_defaults(run=cmd_account)
     s = sub.add_parser("steam")

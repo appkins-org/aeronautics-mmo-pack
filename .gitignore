@@ -5,3 +5,4 @@
 *.mrpack
 *.zip
 .data
+launcher/dist/
