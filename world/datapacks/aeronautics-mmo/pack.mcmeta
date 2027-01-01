@@ -1,6 +1,18 @@
 {
   "pack": {
     "pack_format": 48,
-    "description": "Aeronautics & Colonies MMO: server tags and worldgen"
+    "description": "Aeronautics & Colonies MMO: server tags, worldgen and disabled recipes"
+  },
+  "filter": {
+    "block": [
+      {
+        "namespace": "^ae2$",
+        "path": "^(recipe|advancement/recipes/misc)/network/(blocks|cells)/spatial_.*\\.json$"
+      },
+      {
+        "namespace": "^ae2$",
+        "path": "^advancement/main/spatial_(ioport|explorer)\\.json$"
+      }
+    ]
   }
 }

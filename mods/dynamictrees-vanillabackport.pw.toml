@@ -1,0 +1,13 @@
+name = "Dynamic Trees - VanillaBackport"
+filename = "dtvanillabackport-1.21.1-2.0.0h2.jar"
+side = "both"
+
+[download]
+url = "https://cdn.modrinth.com/data/sA2S5ZLK/versions/dAKLHBu0/dtvanillabackport-1.21.1-2.0.0h2.jar"
+hash-format = "sha512"
+hash = "f8337889ef766d3ad67092a537cb1ba8ee3e5efe5c9da0a659be6fc3ea0c5ff9a4884e20beeabaf21c89484e2eb5f44fc1d9064e56fcba5a98bb6be38ba38824"
+
+[update]
+[update.modrinth]
+mod-id = "sA2S5ZLK"
+version = "dAKLHBu0"

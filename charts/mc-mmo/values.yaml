@@ -1,7 +1,7 @@
 global:
   minecraftVersion: "1.21.1"
   # Keep in step with [versions] in pack.toml
-  neoforgeVersion: "21.1.265"
+  neoforgeVersion: "21.1.267"
   # Hosted pack.toml. Pin a tag instead of a branch for controlled rollouts.
   packwizUrl: "https://raw.githubusercontent.com/appkins-org/aeronautics-mmo-pack/main/pack.toml"
   forwardingSecret:

@@ -1,0 +1,6 @@
+# AeroClaims (ship claims). Options left out keep the mod's defaults.
+
+[general]
+# Cannons and other explosions can damage claimed ships, as they can colony blocks.
+# Claims still stop other players, drills and saws.
+explosionProtection = false

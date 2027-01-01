@@ -1,0 +1,15 @@
+/*
+ * EMI layout for a 1280x800 Steam Deck at GUI scale 2. Not part of the synced pack: copy
+ * it to the instance's config/emi.css while the game is closed. EMI fills in the rest.
+ * At GUI scale 3, use "2, 100" on the left and "4, 100" on the right.
+ */
+
+#ui {
+	/* Columns, rows. The default is 12, 100 on both sides. */
+	left-sidebar-size: 4, 100;
+	right-sidebar-size: 6, 100;
+	left-sidebar-header: invisible;
+
+	/* Space above and below the recipe screen. The default is 20. */
+	vertical-margin: 2;
+}

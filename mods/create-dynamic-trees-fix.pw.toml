@@ -1,0 +1,13 @@
+name = "Create × Dynamic Trees Fix"
+filename = "create_dt_fix-1.2.0.jar"
+side = "server"
+
+[download]
+hash-format = "sha1"
+hash = "a83af6fe7172e422989c6b3526bee6be01a143a0"
+mode = "metadata:curseforge"
+
+[update]
+[update.curseforge]
+file-id = 10652597
+project-id = 1810852

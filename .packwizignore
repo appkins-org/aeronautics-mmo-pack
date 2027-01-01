@@ -8,6 +8,8 @@
 .gitattributes
 scripts/
 charts/
+# Optional files players copy by hand
+extras/
 *.md
 *.sh
 *.bak

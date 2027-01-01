@@ -1,7 +1,7 @@
 # aeronautics-mmo-pack
 
 Aeronautics MMO modpack: Create: Aeronautics and MineColonies on Minecraft 1.21.1
-(NeoForge 21.1.265 + SpongeNeo), managed with [packwiz](https://packwiz.infra.link),
+(NeoForge 21.1.267 + SpongeNeo), managed with [packwiz](https://packwiz.infra.link),
 plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 
 | Path | Contents |
@@ -9,8 +9,10 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 | `pack.toml`, `index.toml` | Pack definition and hashed file index |
 | `mods/` | One manifest per mod, with pinned version, hash and `side` |
 | `config/` | Configs synced to servers and clients |
-| `world/datapacks/` | Server datapacks: ReTerraForged preset, colony-protection exceptions, colony blocks that contraptions cannot move, wider AE2 meteorite spacing |
+| `world/datapacks/` | Server datapacks: ReTerraForged preset, colony-protection exceptions, colony blocks that contraptions cannot move, wider AE2 meteorite spacing, AE2 Spatial IO and Spatial Anchor recipes removed |
+| `extras/steam-deck/emi.css` | Optional EMI layout for the Steam Deck; copy it to `config/emi.css` by hand |
 | `scripts/bootstrap.sh` | Regenerates `mods/` and enforces every mod's side |
+| `scripts/pregen.sh` | Pre-generates a shard's terrain with Chunky, a few pods at a time |
 | `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards |
 
 ## Working on the pack
@@ -26,8 +28,16 @@ scripts/bootstrap.sh     # rebuild: moves every unpinned mod to its latest relea
 To add or remove a mod, edit `scripts/bootstrap.sh`. It fails if `mods/` contains
 anything without a declared side, including dependencies packwiz pulled in.
 
-When changing the NeoForge version, update `pack.toml`, `SPONGENEO` in
-`scripts/bootstrap.sh`, and `global.neoforgeVersion` in the chart together.
+When changing the NeoForge version, update `pack.toml` and `global.neoforgeVersion` in
+the chart together. `SPONGENEO` in `scripts/bootstrap.sh` must be a build for that
+version or an older 21.1.x: builds name their minimum NeoForge version.
+
+### Held versions
+
+| Mod | Version | Until |
+|---|---|---|
+| MineColonies | 1.1.1448 | ColoniesCreate supports later builds; 1.2.4 crashes at startup from 1.1.1451 on |
+| Create Deco | 2.1.3 | The pack moves to NeoForge 21.1.268 or later, which 2.2.0 needs |
 
 ### Left out on purpose
 
@@ -35,8 +45,36 @@ When changing the NeoForge version, update `pack.toml`, `SPONGENEO` in
 |---|---|
 | ScalableLux | Sable declares it incompatible; the server will not start |
 | Pathfinding Edition for MineColonies | 1.0.6-BETA-1.1 crashes current MineColonies at startup |
+| AE2Colonies, Create: Colony Logistics, Create: MineColonies Link | Each answers the same colony requests as MineColonies Compatibility, so items could be delivered twice |
+| EMI Loot, EMI Trades Reborn | Advanced Loot Info covers both loot tables and villager trades |
+| Create: Colony | CreateColonies has the same block handlers and more; the two overlap |
+| Dynamic Trees Create Compat | Minecraft 1.20.1 only; Create × Dynamic Trees Fix does its job |
+| EverCrops and its Dynamic Trees addon | Grows crops and trees in unloaded chunks, which rewards unused land |
 | Aeronautics: No Horizon | Blocks third-party downloads, which aborts packwiz-installer |
 | Sinytra Connector, Fabric API, Proxy Compatible Forge | Not needed: every mod is native NeoForge, and SpongeNeo handles Velocity forwarding |
+
+### Linking colonies, AE2 and Create
+
+Colony requests take one route:
+warehouse → ME Terminal for Colonist → AE2 → AE Stock Bridge → Create stock network.
+
+- Link one ME Terminal for Colonist to the warehouse. It serves items from ME storage
+  and starts AE2 crafting jobs, so the ME network needs a crafting CPU.
+- The AE Stock Bridge shows Create's stock to AE2 as craftable items.
+- Do not also link a Stock Keeper for Colonist to that warehouse: it orders from the
+  same Create stock a second way.
+
+### Create machinery in colonies
+
+ColoniesCreate adds Create farms, factories and power plants that builders construct.
+CreateColonies lets builders place Create blocks in any blueprint.
+
+- Scan contraptions unassembled. Disassemble them before a builder repairs or upgrades
+  the building, or the builder may place the missing blocks again.
+- The tree farm needs a supply of vanilla saplings: Dynamic Trees drop seeds. A dirt
+  bucket turns a seed into a sapling.
+- ColoniesCreate's warehouse market can also fill colony requests, paying in emeralds.
+  Turn it off with `marketEnabled = false` in its config.
 
 ## Deploying
 
@@ -63,6 +101,10 @@ requesting 4 CPUs and 16 GiB each. The chart sets `EULA=TRUE`, which accepts the
 - **Network policy:** only Velocity can reach the shards. Allow RCON clients with
   `networkPolicy.rconAllowedPodSelector`. It has no effect on CNIs that do not enforce
   NetworkPolicy.
+- **Pre-generation:** `scripts/pregen.sh` runs Chunky on every overworld pod, 4 at a time,
+  out to 5000 blocks. Expect many hours per shard. It is safe to stop and run again. With
+  `BORDER=1` it also sets the world border to the generated area; ships still work, because
+  Sable exempts the place where it stores them. It uses `kubectl exec`, so RCON stays closed.
 - **Voice chat** needs TCP 25565 and UDP 24454 on the same address. If your load
   balancer gives each Service its own IP, set its IP-sharing annotation in
   `velocity.service.annotations`.

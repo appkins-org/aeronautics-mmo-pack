@@ -1,0 +1,8 @@
+# Open Parties and Claims. Options left out keep the mod's defaults.
+
+[serverConfig.claims]
+# No dimension is claimable: MineColonies protects land, and players could otherwise
+# claim chunks inside someone else's colony. Keep claims enabled, because AeroClaims
+# converts each player's unused chunk claims into ship claims.
+claimableDimensionsListType = "ONLY"
+claimableDimensionsList = []

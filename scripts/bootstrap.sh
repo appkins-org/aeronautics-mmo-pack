@@ -32,7 +32,7 @@ run() {
 
 # Full URLs stop packwiz falling back to a fuzzy search when a slug is wrong.
 mr() { run "$1" "$2" modrinth add -y "https://modrinth.com/mod/$1${3:+/version/$3}"; }
-cf() { run "$1" "$2" curseforge add -y "https://www.curseforge.com/minecraft/mc-mods/$1"; }
+cf() { run "$1" "$2" curseforge add -y "https://www.curseforge.com/minecraft/mc-mods/$1${3:+/files/$3}"; }
 url() { run "$1" "$2" url add --force --meta-name "$1" "$1" "$3"; }
 # Dependencies that packwiz installs by itself, declared to pin their side.
 dep() { SIDE["$1"]="$2"; }
@@ -55,6 +55,11 @@ for m in glitchcore terrablender biomes-o-plenty terralith regions-unexplored \
   moonlight; do
   mr "$m" both
 done
+# Both add trees and biomes, so each needs its Dynamic Trees addon. VanillaBackport's
+# biomes only appear in chunks generated after it was added.
+for m in quark dynamic-trees-quark vanillabackport dynamictrees-vanillabackport; do
+  mr "$m" both
+done
 # Patched builds of the BoP and Terralith addons; do not add the originals too
 cf dynamic-trees-biomes-o-plenty-dead-tree-fix both
 cf dynamic-trees-terralith-dead-tree-fix both
@@ -66,24 +71,37 @@ for m in worldweaver-neoforge bclib-neoforge wunderlib-neoforge betternether-neo
   mr "$m" both
 done
 
-# MineColonies
-for m in minecolonies structurize domum-ornamentum multi-piston blockui towntalk \
+# MineColonies. Held at 1.1.1448: from 1.1.1451 on, InventoryUtils.getItemCountInItemHandler
+# has another name, and ColoniesCreate 1.2.4 crashes the game at startup without it.
+# Tweaks and Compatibility need 1.1.1446 or later.
+cf minecolonies both 10458000
+for m in structurize domum-ornamentum multi-piston blockui towntalk \
   mapcolonies-minecolonies-addon-for-xaeros-minimap; do
   cf "$m" both
 done
 # No pathfinding-edition-for-minecolonies: 1.0.6-BETA-1.1 crashes current
-# MineColonies (1.1.1457) at startup, in its RecruitmentInteraction mixin.
+# MineColonies (seen with 1.1.1457) at startup, in its RecruitmentInteraction mixin.
 mr safepaths both
 
-# Cross-mod compatibility
-for m in minecolonies-tweaks minecolonies-compatibility create-minecolonies \
-  cclogistics create-colony jadecolonies; do
+# Cross-mod compatibility. Colony requests reach AE2 and Create one way only:
+# warehouse -> ME Terminal for Colonist (minecolonies-compatibility) -> AE2 ->
+# create-stock-bridge -> Create. Do not add ae2colonies, cclogistics or
+# create-minecolonies: each answers the same requests again, so items arrive twice.
+for m in minecolonies-tweaks minecolonies-compatibility jadecolonies; do
   cf "$m" both
 done
+# Lets builders place Create blocks. From GitHub, because its author blocks third-party
+# downloads on CurseForge. It replaces create-colony, an older copy of the same handlers.
+url createcolonies both "https://github.com/MotionlessTrain/CreateColonies/releases/download/v2.0.7/CreateColonies-1.21.1-2.0.7.jar"
+# ColoniesCreate: Create farms and factories as colony buildings. Needs NeoForge 21.1.267,
+# Quark and Create Deco. Create Deco is held at 2.1.3: 2.2.0 needs NeoForge 21.1.268.
+mr create-deco both qrcMVoBD
+cf create-colonies both
+# Create 6.0.10 saws and drills delete Dynamic Trees without drops; this restores them
+cf create-dynamic-trees-fix server
 # Applied Energistics 2. From CurseForge, under the name its add-ons pull it in as:
 # adding Modrinth's "ae2" too would install the mod twice.
-for m in applied-energistics-2 create-stock-bridge create-ae-generator \
-  ae2colonies-applied-energistics-2-minecolonies; do
+for m in applied-energistics-2 create-stock-bridge create-ae-generator; do
   cf "$m" both
 done
 # Without this, unloading a ship that carries a powered ME network kills the server.
@@ -92,9 +110,22 @@ cf entity-culling-x-aeronautics-fix client
 # The CurseForge mods above replace the manifests of their dependencies with
 # CurseForge's copies, so add the Modrinth ones again. Jade is on both sides because
 # JadeColonies and Jade Addons send data from the server.
-for m in create sable create-aeronautics guideme jade jade-addons-forge every-compat polymorph almostunified; do
+for m in create dynamictrees sable create-aeronautics guideme jade jade-addons-forge every-compat polymorph almostunified; do
   mr "$m" both
 done
+
+# Recipe viewer. EMI replaces JEI's overlay but still shows the pages of JEI plugins, so
+# JEI stays, on the client only. EMI is on the server too because filling a recipe's
+# items in from EMI needs it there. Advanced Loot Info adds loot and villager trades; the
+# server sends it the loot tables. Do not add emi-loot or emi-trades-reborn as well.
+for m in emi advanced-loot-info; do
+  mr "$m" both
+done
+
+# Claims. MineColonies only protects land, and a ship's blocks are stored far from any
+# colony, so ships need AeroClaims, which takes its claims from Open Parties and Claims.
+mr open-parties-and-claims both
+mr aeroclaims both
 
 # Voice + AI NPCs
 mr simple-voice-chat both
@@ -107,24 +138,38 @@ cf smart-villagers-ai both
 # Shared performance
 for m in lithium modernfix ferrite-core; do mr "$m" both; done
 cf nitro-performance both
+# Lets idle Create belts, funnels, chutes and depots tick less often, and caches recipes
+mr createlazytick both
 
 echo "==> SERVER"
 # No scalablelux: Sable declares it incompatible and the server refuses to start.
-for m in servercore alternate-current chunky; do
+for m in servercore alternate-current; do
   mr "$m" server
 done
 
-# Must match [versions] in pack.toml. 12.0.3 (NeoForge 21.1.211) is the last stable
+# Built for NeoForge 21.1.265, but accepts later 21.1.x; the pack runs 21.1.267. 12.0.3 (NeoForge 21.1.211) is the last stable
 # build, but Aeronautics needs NeoForge 21.1.247+ and Sodium and MapColonies 21.1.262+.
 SPONGENEO=1.21.1-21.1.265-12.0.4-RC3087
 url spongeneo server "https://repo.spongepowered.org/repository/maven-public/org/spongepowered/spongeneo/$SPONGENEO/spongeneo-$SPONGENEO-universal.jar"
 # Modrinth has no 1.21.1 Sponge build of either plugin; use the authors' servers.
 url luckperms server "https://download.luckperms.net/1693/sponge/loader/LuckPerms-Sponge-5.5.106.jar"
 url spark server "https://ci.lucko.me/job/spark/556/artifact/spark-sponge/build/libs/spark-1.10.204-sponge.jar"
+# Chunky's Sponge build: under SpongeNeo, every command of the NeoForge build only prints
+# the help page. Later Sponge builds need Java 25; the shards run Java 21.
+url chunky server "https://cdn.modrinth.com/data/fALzjamp/versions/qTMApsws/Chunky-Sponge-1.4.40.jar"
 
 echo "==> CLIENT"
 for m in sodium iris iris-flw-compat distanthorizons entityculling chloride jei jade-sable-compat \
   xaeros-world-map xaeros-minimap; do
+  mr "$m" client
+done
+# The client optimizations of the Drill modpack (github.com/skywardmc/drill) that this
+# pack lacked; fzzy-config is a library of particle-core. Not taken from Drill:
+# sodium-extra, reeses-sodium-options and cubes-without-borders, because Chloride covers
+# them and refuses to start beside them; sodiumleafculling, because Chloride culls
+# leaves too; ebe, fastquit, language-reload and krypton, which are Fabric-only.
+for m in immediatelyfast ixeris dynamic-fps fast-ip-ping quick-pack fzzy-config \
+  particle-core; do
   mr "$m" client
 done
 
@@ -134,6 +179,12 @@ for m in create-dragons-plus gabous-libs kotlin-for-forge ldlib linear-bearings-
   dep "$m" both
 done
 dep mezzconfig client # JEI
+dep advanced-core-info both # Advanced Loot Info
+dep zeta both               # Quark
+dep platform both           # VanillaBackport
+
+# Keep `packwiz update --all` from moving the versions held above
+for m in minecolonies create-deco; do "$PACKWIZ" pin "$m" || failed+=("$m"); done
 
 echo "==> Pinning sides"
 undeclared=()
