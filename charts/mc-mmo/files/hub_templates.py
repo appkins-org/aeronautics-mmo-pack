@@ -223,11 +223,12 @@ WORKSTATIONS = {
     "fisherman": "barrel[facing=up]", "toolsmith": "smithing_table",
     "weaponsmith": "grindstone[face=floor,facing={f}]",
 }
+# No supplementaries:hat_stand: Sponge throws an exception whenever one ticks
 # Loot would refill a lobby's chests; the rest are positions and links from the author's world
 DROP_TAGS = ("LootTable", "LootTableSeed", "loot_table", "loot_table_seed", "Network", "Source", "Speed",
              "Controller", "LastKnownPos", "x", "y", "z")
 DECORATIONS = {"minecraft:item_frame", "minecraft:glow_item_frame", "quark:glass_frame", "minecraft:painting",
-               "minecraft:armor_stand", "supplementaries:hat_stand"}
+               "minecraft:armor_stand"}
 # Halves of one building that the mod joins through a pool of their own
 HALVES = {"airship_house2", "cartographer2", "leatherworker2", "fletcher2", "bonsai_top"}
 

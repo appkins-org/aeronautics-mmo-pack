@@ -100,7 +100,6 @@ Every screen uses the wood, brass and paper of Create's stock keeper. Packs, bot
 | Dynamic Trees Create Compat | Minecraft 1.20.1 only; Create × Dynamic Trees Fix does its job |
 | EverCrops and its Dynamic Trees addon | Grows crops and trees in unloaded chunks, which rewards unused land |
 | Aeronautics: No Horizon | Blocks third-party downloads, which aborts packwiz-installer |
-| Colonies Rivals | Same, and needs NeoForge 21.1.268. Its default `keepLoaded = true` froze a test server for over a minute |
 | Integrated Dynamics, Tunnels, Terminals, Crafting, Scripting, REST, NBT, Mekanism | AE2 and Create already do storage, logistics and automation |
 | Integrated Aether, Cobblemon, Simply Swords | Each needs a large content mod this pack does not use |
 | Integrated Inventory Pets, Integrated Superheroes | Same, and Modrinth lacks the versions they need |
@@ -108,6 +107,22 @@ Every screen uses the wood, brass and paper of Create's stock keeper. Packs, bot
 | Integrated Mending, Integrated Circuit | Unrelated to the series; Circuit is Fabric only |
 | Libraries: Cyclops Core, Common Capabilities, Blueprint, owo-lib, RCT API, Simply Tooltips, Anthology | Only the mods above need them |
 | Sinytra Connector, Fabric API, Proxy Compatible Forge | Not needed: every mod is native NeoForge, and SpongeNeo handles Velocity forwarding |
+
+### Planned
+
+**[Colonies Rivals](https://www.curseforge.com/minecraft/mc-mods/colonies-rivals-for-minecolonies)**:
+AI towns that grow, trade with and raid player colonies. Version 0.9.0 (beta) ran with this
+pack in a test. Before adding it:
+
+- **Get a download that works.** Its author blocks third-party downloads on CurseForge, which
+  aborts packwiz-installer. Ask the author to allow them. The licence is GPL-3.0-or-later, so
+  hosting the jar ourselves, with its source, is the fallback.
+- **Move to NeoForge 21.1.268 or later.** 21.1.269 worked in the test.
+- **Ship `config/rivalcolonies-server.toml`** with `keepLoaded = false`, `perPlayerColony = 1`
+  and `maxPerDimension = 3`. The defaults froze the test server for over a minute.
+- **Fix or accept the freeze when a town is founded.** Even with those settings, the server
+  stopped for about 6 and then 17 seconds on real terrain.
+- **Test raids** and towns that appear by themselves near a player colony. Neither was tested.
 
 ### People
 
@@ -150,8 +165,14 @@ back to its central plaza on every login. They are in adventure mode and cannot 
 - **Coming back:** `/server hub-0`. Inventories are separate on every shard.
 - **Editing the city:** switch to creative mode on the hub; the limits do not apply there.
   Each hub replica has its own copy of the world.
+- **The buildings:** houses, stalls and airships come from Integrated Villages, one village to
+  a district. That mod is All Rights Reserved, so none of it is in this repository: the
+  generator downloads the jar from Modrinth and reads it. After updating the mod, update the
+  link and hash in `charts/mc-mmo/files/hub_templates.py` too.
+- **The people:** about 280 villagers, which MCA Reborn turns into people when they first
+  load. They cannot be hurt. Stallholders and gate guards stay at their posts.
 - **Building it:** `charts/mc-mmo/files/hub-city.py` makes the city on the first start, in
-  seconds. A world from before the city is moved to `/data/world.before-city-<date>`.
+  a minute or two. A world from before the city is moved to `/data/world.before-city-<date>`.
 - **Scaling:** the number of gates is fixed when the city is built. After adding overworld
   shards, delete `/data/world/hub-city.json` on the hub and restart it to get a new city.
   Edits stay behind in the world that is moved aside.

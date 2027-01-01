@@ -17,6 +17,8 @@ import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.title.Title;
+import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.spongepowered.api.ResourceKey;
 import org.spongepowered.api.Server;
@@ -110,6 +112,7 @@ public final class HubGates {
           city.gates, targets.size(), targets.subList(city.gates, targets.size()));
     }
 
+    quietSponge();
     SETUP.forEach(this::run);
     Vector3d spawn = spawn();
     run("setworldspawn %d %d %d".formatted(spawn.floorX(), spawn.floorY(), spawn.floorZ()));
@@ -117,6 +120,22 @@ public final class HubGates {
         .scheduler()
         .submit(Task.builder().plugin(plugin).interval(Ticks.of(5)).execute(this::patrol).build());
     logger.info("{} gates lead to {}", city.gates, targets);
+  }
+
+  /**
+   * Sponge describes every block entity and entity it ticks in a trace message. NeoForge's logging
+   * setup lets those through to the last filter, so the text is built and thrown away each tick.
+   * The city has thousands of block entities: this took 40% of the server thread.
+   */
+  private void quietSponge() {
+    try {
+      Class.forName("org.apache.logging.log4j.core.config.Configurator")
+          .getMethod("setLevel", String.class, Level.class)
+          .invoke(null, "sponge", Level.INFO);
+      logger.info("Sponge trace logging on: {}", LogManager.getLogger("sponge").isTraceEnabled());
+    } catch (ReflectiveOperationException e) {
+      logger.warn("Could not turn off Sponge's trace logging", e);
+    }
   }
 
   /** Everyone arrives in the centre, also players who were at the edge when they left. */

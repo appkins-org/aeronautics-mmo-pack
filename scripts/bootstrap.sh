@@ -176,8 +176,8 @@ for m in l_enders-cataclysm-delight vb-x-fd-compat; do mr "$m" both; done
 # second because the integration replaces its manifest with CurseForge's copy.
 cf mca-x-minecolonies-integration both
 mr minecraft-comes-alive-reborn both
-# colonies-rivals-for-minecolonies is left out: its author blocks third-party downloads on
-# CurseForge, which aborts packwiz-installer. It also needs NeoForge 21.1.268.
+# Planned, not added yet: colonies-rivals-for-minecolonies. Its author blocks third-party
+# downloads on CurseForge, which aborts packwiz-installer. See "Planned" in the README.
 
 # Shared performance
 for m in lithium modernfix ferrite-core; do mr "$m" both; done
