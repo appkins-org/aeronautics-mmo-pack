@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "mc-mmo.fullname" . }}-hub
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: shard
+data:
+  hub-city.py: |
+    {{- .Files.Get "files/hub-city.py" | nindent 4 }}
+binaryData:
+  # Built from plugins/hub-gates
+  hub-gates.jar: {{ .Files.Get "files/hub-gates.jar" | b64enc }}

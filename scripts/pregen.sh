@@ -2,7 +2,7 @@
 # Pre-generate terrain on every pod of one shard with Chunky, a few pods at a time.
 #
 #   scripts/pregen.sh                              # overworld, radius 5000, 4 at a time
-#   SHARD=hub RADIUS=1000 PARALLEL=1 scripts/pregen.sh
+#   SHARD=end WORLD=minecraft:the_end RADIUS=1000 PARALLEL=1 scripts/pregen.sh
 #   BORDER=1 scripts/pregen.sh                     # also set the world border when done
 #
 # A pod frees its place only when its task has finished, which can take hours. Stopping

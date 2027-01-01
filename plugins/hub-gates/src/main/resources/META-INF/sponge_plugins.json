@@ -1,0 +1,14 @@
+{
+  "loader": { "name": "java_plain", "version": "1.0" },
+  "license": "All Rights Reserved",
+  "plugins": [
+    {
+      "id": "hubgates",
+      "name": "Hub Gates",
+      "version": "${version}",
+      "entrypoint": "org.appkins.hubgates.HubGates",
+      "description": "Sends players who leave the hub city to an overworld shard",
+      "dependencies": [{ "id": "spongeapi", "version": "12.0.0" }]
+    }
+  ]
+}
