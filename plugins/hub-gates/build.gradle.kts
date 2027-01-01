@@ -8,7 +8,7 @@ repositories {
     mavenCentral()
 }
 
-dependencies { compileOnly("org.spongepowered:spongeapi:12.0.0") }
+dependencies { compileOnly("org.spongepowered:spongeapi:17.0.0") }
 
 tasks.withType<JavaCompile> { options.release = 21 }
 
