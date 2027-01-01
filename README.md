@@ -10,24 +10,27 @@ plus a Helm chart that runs it as a multi-shard cluster behind Velocity.
 | `mods/` | One manifest per mod, with pinned version, hash and `side` |
 | `config/` | Configs synced to servers and clients |
 | `world/datapacks/` | Server datapacks: ReTerraForged preset, colony-protection exceptions, colony blocks that contraptions cannot move, wider AE2 meteorite spacing, AE2 Spatial IO and Spatial Anchor recipes removed |
-| `extras/steam-deck/emi.css` | Optional EMI layout for the Steam Deck; copy it to `config/emi.css` by hand |
+| `extras/steam-deck/emi.css` | EMI layout for the Steam Deck; the launcher's installer sets it up on a new instance |
 | `scripts/bootstrap.sh` | Regenerates `mods/` and enforces every mod's side |
 | `scripts/pregen.sh` | Pre-generates a shard's terrain with Chunky, a few pods at a time |
-| `launcher/` | Installer for players on Linux and Steam Deck |
+| `launcher/` | One-file installer for players on Linux, Steam Deck and Steam Machine |
 | `charts/mc-mmo/` | Helm chart: Velocity proxy and SpongeNeo shards |
 
 ## Playing on Linux or Steam Deck
 
-On a Steam Deck, do this in Desktop Mode, with Steam running:
+1. On a Steam Deck or Steam Machine, switch to Desktop Mode.
+2. Put `aeronautics-mmo-installer.desktop` on the desktop and double-click it. If the
+   system asks, allow it to run. If the browser added `.download` to the name, remove that.
+3. Sign in with the Microsoft account that owns Minecraft when Prism Launcher asks.
+4. Start the game from Steam. The first start asks for one restart, for the trees.
 
-```bash
-git clone https://github.com/appkins-org/aeronautics-mmo-pack.git
-aeronautics-mmo-pack/launcher/install.sh
-```
+The installer needs no root. It installs Prism Launcher from Flathub for your user, Java
+and the mods, lists `mc.appkins.io` under Multiplayer, and adds the game to Steam. Every
+start brings the mods up to date first. Run it again to repair the setup.
 
-It installs Prism Launcher from Flathub for your user, creates the game instance, opens
-Prism to sign in to Microsoft, and adds the game to Steam. Every start brings the mods up
-to date first. Run it again to repair the setup; `install.sh --help` lists the options.
+`launcher/build-desktop.sh` builds the file into `launcher/dist/`. It contains the scripts
+in `launcher/`, so build it again after changing them. From a clone, `launcher/install.sh`
+does the same in a terminal; `--help` lists its options.
 
 - Steam installed from Flathub cannot start Prism from its sandbox. Use the app menu entry.
 - `--with-picker` adds [Modpack Picker](https://github.com/taynotfound/modpack-picker) for

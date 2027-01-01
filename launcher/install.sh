@@ -3,6 +3,8 @@
 # keeps up to date, the Microsoft sign-in, and a Steam entry. No root needed. Run it
 # again to repair or update; worlds and settings stay.
 #
+# build-desktop.sh packs this into the double-click installer that players download.
+#
 #   launcher/install.sh [options]
 #     --memory GB      memory for the game (default 8, or 6 on PCs with under 12 GB)
 #     --pack-url URL   use another pack.toml, such as a tag's
@@ -17,6 +19,7 @@ source "$HERE/common.sh"
 PACK_URL="https://raw.githubusercontent.com/appkins-org/aeronautics-mmo-pack/main/pack.toml"
 DEST="$HOME/.local/share/aeronautics-mmo"
 DESKTOP="$HOME/.local/share/applications/aeronautics-mmo.desktop"
+SERVER=mc.appkins.io # as in helper.py
 # Modpack Picker, pinned to a commit that was read before it was added here
 PICKER_COMMIT=0528b7857a8849ec2bbbdfc96fd81fed005fa479
 memory=() login=1 steam=1 picker=0
@@ -59,12 +62,27 @@ flatpak_app "$APP"
 prism_running && die "Close Prism Launcher, then run this again."
 
 step "Game instance"
+helper prism
 helper instance "$PACK_URL" "${memory[@]}"
+
+todo=()
+step "Java and mods (about 900 MB the first time)"
+java="$(helper java)"
+# The same command that Prism runs before every start. In Prism's sandbox, so that it
+# does not depend on this system's libraries.
+if flatpak run --cwd="$INSTANCE_DIR/minecraft" --command="$java" "$APP" \
+    -jar packwiz-installer-bootstrap.jar -g -s client "$PACK_URL"; then
+    echo "Mods are up to date."
+else
+    todo+=("Some mods did not download (see above). The first start tries again.")
+fi
+helper defaults
 
 step "Launcher"
 mkdir -p "$DEST" "$(dirname "$DESKTOP")"
 install -m755 "$HERE/play.sh" "$HERE/uninstall.sh" "$DEST/"
 install -m644 "$HERE/common.sh" "$HERE/helper.py" "$HERE/LICENSE.modpack-picker" "$DEST/"
+if [[ -f "$HERE/emi.css" ]]; then install -m644 "$HERE/emi.css" "$DEST/"; fi
 cat > "$DESKTOP" <<EOF
 [Desktop Entry]
 Type=Application
@@ -94,7 +112,6 @@ if ((picker)); then
     bash "$tmp/install.sh"
 fi
 
-todo=()
 if ((login)); then
     step "Microsoft account"
     if name="$(helper account)"; then
@@ -102,10 +119,10 @@ if ((login)); then
     elif [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
         todo+=("Sign in: no desktop is available here, so Prism will ask on the first start.")
     else
-        echo "Prism is opening, which can take a minute. Choose a language if it asks, then sign"
-        echo "in with the Microsoft account that owns Minecraft."
+        echo "Prism is opening, which can take a minute. Sign in there with the Microsoft account"
+        echo "that owns Minecraft: Java Edition. Setup goes on by itself after that."
         if sign_in; then
-            echo "Signed in as $(helper account). You can close Prism."
+            echo "Signed in as $(helper account)."
         else
             todo+=("Sign in: Prism will ask again on the first start.")
         fi
@@ -118,7 +135,9 @@ if ((steam)); then
 fi
 
 step "Done"
-echo "The first start downloads about 700 MB of mods, plus Minecraft and Java."
+echo "Start the game from Steam or the app menu. The first start also downloads Minecraft."
+echo "It then asks for a restart to finish setting up the trees: choose Quit Minecraft and"
+echo "start the game again. $SERVER is already in the multiplayer list."
 if ((${#todo[@]})); then
     echo "Still to do:"
     printf '  - %s\n' "${todo[@]}"

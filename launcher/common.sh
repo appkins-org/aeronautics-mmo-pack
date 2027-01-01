@@ -5,6 +5,8 @@
 APP=org.prismlauncher.PrismLauncher
 # shellcheck disable=SC2034 # used by play.sh
 INSTANCE=aeronautics-mmo
+# shellcheck disable=SC2034 # used by install.sh
+INSTANCE_DIR="$HOME/.var/app/$APP/data/PrismLauncher/instances/$INSTANCE"
 
 helper() { python3 -I "$HERE/helper.py" "$@"; }
 
